@@ -23,9 +23,8 @@ export function CommandCentre({ overview, onOpenReplay }) {
   const feed = overview?.activity_feed || [];
 
   const [outcomeFilter, setOutcomeFilter] = useState("all");
-  const [buyerFilter, setBuyerFilter] = useState("all");
-  const [basketFilter, setBasketFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [showAllRows, setShowAllRows] = useState(false);
 
   const trendData = useMemo(() => {
     let cumProfit = 0;
@@ -47,9 +46,6 @@ export function CommandCentre({ overview, onOpenReplay }) {
     return negotiations
       .filter((n) => {
         if (outcomeFilter !== "all" && n.ended !== outcomeFilter) return false;
-        if (buyerFilter !== "all" && n.buyer !== buyerFilter) return false;
-        if (basketFilter === "bundle" && !n.is_bundle) return false;
-        if (basketFilter === "single" && n.is_bundle) return false;
         if (searchQuery) {
           const hay = `${n.id} ${n.buyer} ${n.skus_summary || ""}`.toLowerCase();
           if (!hay.includes(searchQuery.toLowerCase())) return false;
@@ -58,7 +54,7 @@ export function CommandCentre({ overview, onOpenReplay }) {
       })
       .slice()
       .reverse();
-  }, [negotiations, outcomeFilter, buyerFilter, basketFilter, searchQuery]);
+  }, [negotiations, outcomeFilter, searchQuery]);
 
   if (!overview?.has_data) {
     return (
@@ -91,42 +87,46 @@ export function CommandCentre({ overview, onOpenReplay }) {
       />
 
       <div className="kpi-grid">
-        <KpiCard label="Total Sessions (Dev Set)" value={kpis.total_negotiations} delta={`${outcomes?.feasible ?? "--"} feasible · ${outcomes?.infeasible ?? "--"} below floor`} tone="brand" />
-        <KpiCard label="Agreements Closed" value={kpis.deals_closed} delta={`${kpis.feasible_deal_rate_pct}% of all feasible deals`} tone="emerald" />
-        <KpiCard label="Overall Closure Rate" value={`${kpis.deal_closure_rate_pct}%`} delta={`${outcomes?.seller_walked ?? 0} red-line walk-aways`} tone="brand" />
-        <KpiCard label="Total Profit Captured" value={`₹${kpis.total_profit.toLocaleString("en-IN")}`} delta="Aggregate realized gross profit" tone="emerald" />
-        <KpiCard label="Average Margin" value={`${kpis.avg_gross_margin_pct}%`} delta={`Kept ${kpis.avg_margin_kept_pct}% list surplus`} tone="emerald" />
+        <KpiCard
+          label="Dev Score"
+          value={kpis.overall_score}
+          delta={`+${(kpis.overall_score - kpis.baseline_score).toFixed(1)} vs Baseline (${kpis.baseline_score})`}
+          tone="brand"
+        />
+        <KpiCard
+          label="Feasible Deals Closed"
+          value={`${kpis.feasible_deal_rate_pct}%`}
+          delta={`${kpis.deals_closed} / ${outcomes?.feasible ?? kpis.total_negotiations} feasible · ₹${kpis.total_profit.toLocaleString("en-IN")} profit`}
+          tone="emerald"
+        />
         <KpiCard
           label="Guardrail Breaches"
-          value={kpis.policy_violations}
-          delta={`Truth violations: ${kpis.truth_violations}`}
-          tone={kpis.policy_violations === 0 ? "emerald" : "red"}
+          value={kpis.policy_violations + kpis.truth_violations}
+          delta={`Policy: ${kpis.policy_violations} · Truth: ${kpis.truth_violations} · Margin: ${kpis.avg_gross_margin_pct}%`}
+          tone={kpis.policy_violations + kpis.truth_violations === 0 ? "emerald" : "red"}
         />
-        <KpiCard label="Avg Cycle Length" value={`${kpis.avg_rounds} rounds`} delta={`Deadlocks: ${kpis.deadlocks} · ${kpis.avg_latency_ms ?? "--"} ms`} tone="brand" />
+        <KpiCard
+          label="Avg Speed"
+          value={`${kpis.avg_latency_ms ?? "--"} ms`}
+          delta={`${kpis.avg_rounds} rounds avg · ${kpis.deadlocks} deadlock`}
+          tone="brand"
+        />
       </div>
 
-      {/* Campaign Resolution Breakdown (Explains why 162/210 = 100% feasible!) */}
+      {/* Compact 1-line resolution bar */}
       {outcomes && (
-        <div className="card" style={{ marginBottom: "1.05rem", padding: "0.95rem 1.2rem" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.75rem", marginBottom: "0.6rem" }}>
-            <div>
-              <span className="card-title">Campaign Resolution Breakdown</span>
-              <span className="card-meta" style={{ marginLeft: "0.65rem" }}>
-                Why {kpis.deals_closed}/{kpis.total_negotiations} ({kpis.deal_closure_rate_pct}%) equals <b>100% of feasible deals</b>
-              </span>
-            </div>
-            <div style={{ display: "flex", gap: "0.45rem", flexWrap: "wrap" }}>
-              <span className="pill pill-emerald">{outcomes.deal} Agreements Closed</span>
-              <span className="pill pill-amber">{outcomes.seller_walked} Policy Red-Line Walk-Aways</span>
-              <span className="pill pill-brand">{outcomes.buyer_walked} Buyer Walk-Aways</span>
-              <span className="pill pill-red">{outcomes.deadlock} Deadlock</span>
-            </div>
-          </div>
-          <div style={{ display: "flex", height: 10, borderRadius: 999, overflow: "hidden", background: "var(--bg-subtle)" }}>
+        <div style={{ marginBottom: "1rem" }}>
+          <div style={{ display: "flex", height: 8, borderRadius: 999, overflow: "hidden", background: "var(--bg-subtle)" }}>
             <div style={{ width: `${pctDeal}%`, background: "#059669" }} title={`Agreements: ${outcomes.deal}`} />
-            <div style={{ width: `${pctSellerWalk}%`, background: "#D97706" }} title={`Seller Red-Line Walk-Aways: ${outcomes.seller_walked}`} />
+            <div style={{ width: `${pctSellerWalk}%`, background: "#D97706" }} title={`Policy Red-Line Walk-Aways: ${outcomes.seller_walked}`} />
             <div style={{ width: `${pctBuyerWalk}%`, background: "#1E5FCC" }} title={`Buyer Walk-Aways: ${outcomes.buyer_walked}`} />
             <div style={{ width: `${pctDeadlock}%`, background: "#DC2626" }} title={`Deadlocks: ${outcomes.deadlock}`} />
+          </div>
+          <div className="tone-muted" style={{ display: "flex", gap: "1rem", flexWrap: "wrap", fontSize: "0.73rem", marginTop: "0.35rem" }}>
+            <span><b className="tone-emerald">{outcomes.deal}</b> Deals</span>
+            <span><b style={{ color: "#D97706" }}>{outcomes.seller_walked}</b> Policy Red-Line Walk-Aways</span>
+            <span><b className="tone-brand">{outcomes.buyer_walked}</b> Buyer Walk-Aways</span>
+            <span><b className="tone-red">{outcomes.deadlock}</b> Deadlocks</span>
           </div>
         </div>
       )}
@@ -213,120 +213,79 @@ export function CommandCentre({ overview, onOpenReplay }) {
         </div>
       </div>
 
-      <div className="grid-asymmetric">
-        <div className="card">
-          <div className="card-head">
-            <span className="card-title">Negotiation Outcomes & Exception Ledger</span>
-            <span className="card-meta">Showing {filteredNegotiations.length} / {negotiations.length} sessions</span>
-          </div>
-
-          <div style={{ display: "flex", gap: "0.55rem", flexWrap: "wrap", marginBottom: "0.75rem" }}>
-            <select className="select" style={{ width: 155 }} value={outcomeFilter} onChange={(e) => setOutcomeFilter(e.target.value)}>
-              <option value="all">All Outcomes</option>
-              <option value="deal">Agreements ({outcomes?.deal || 0})</option>
-              <option value="seller_walked">Red-Line Exit ({outcomes?.seller_walked || 0})</option>
-              <option value="buyer_walked">Buyer Walked ({outcomes?.buyer_walked || 0})</option>
-              <option value="deadlock">Deadlock ({outcomes?.deadlock || 0})</option>
-            </select>
-            <select className="select" style={{ width: 155 }} value={buyerFilter} onChange={(e) => setBuyerFilter(e.target.value)}>
-              <option value="all">All Buyers</option>
-              <option value="cooperative">Cooperative</option>
-              <option value="hard_bargainer">Hard Bargainer</option>
-              <option value="manipulator">Manipulator</option>
-            </select>
-            <select className="select" style={{ width: 140 }} value={basketFilter} onChange={(e) => setBasketFilter(e.target.value)}>
-              <option value="all">All Baskets</option>
-              <option value="single">Single Unit</option>
-              <option value="bundle">Multi-Item / Bundle</option>
-            </select>
-            <input
-              className="input"
-              style={{ flex: 1, minWidth: 140 }}
-              placeholder="Search session or SKU (e.g. neg-014, S012)..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </div>
-
-          <div className="table-wrap" style={{ maxHeight: 370 }}>
-            <table className="ent-table">
-              <thead>
-                <tr>
-                  <th>Session</th>
-                  <th>Buyer</th>
-                  <th>Basket</th>
-                  <th>Outcome</th>
-                  <th>Rounds</th>
-                  <th>Agreed</th>
-                  <th>Profit</th>
-                  <th>Score</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredNegotiations.map((row) => (
-                  <tr key={row.id}>
-                    <td className="mono">{row.id}</td>
-                    <td>{row.buyer}</td>
-                    <td className="mono" style={{ fontSize: "0.74rem" }}>{row.skus_summary || "—"}</td>
-                    <td>
-                      <span className={`pill pill-${row.ended === "deal" ? "emerald" : row.ended === "deadlock" ? "red" : "amber"}`}>
-                        {row.ended === "deal" ? "Agreement" : row.ended === "seller_walked" ? "Red-Line Exit" : row.ended}
-                      </span>
-                    </td>
-                    <td className="mono">{row.rounds}</td>
-                    <td className="mono">{row.deal_total ? `₹${row.deal_total.toLocaleString("en-IN")}` : "—"}</td>
-                    <td className="mono tone-emerald">{row.profit ? `₹${row.profit.toLocaleString("en-IN")}` : "—"}</td>
-                    <td className="mono">{row.score_pts}</td>
-                    <td>
-                      <button
-                        className="btn"
-                        style={{ padding: "0.24rem 0.55rem", fontSize: "0.72rem" }}
-                        onClick={() => onOpenReplay(row.id)}
-                      >
-                        <Play size={11} /> Replay
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+      <div className="card">
+        <div className="card-head">
+          <span className="card-title">Recent & Replayable Deals</span>
+          <span className="card-meta">
+            Showing {showAllRows ? filteredNegotiations.length : Math.min(12, filteredNegotiations.length)} of {filteredNegotiations.length}
+          </span>
         </div>
 
-        <div className="card">
-          <div className="card-head">
-            <span className="card-title">Recent Session Activity</span>
-            <span className="card-meta">Click any item to replay</span>
-          </div>
-          <div style={{ maxHeight: 420, overflowY: "auto" }}>
-            {feed.map((item) => (
-              <div
-                key={item.id}
-                onClick={() => onOpenReplay(item.id)}
-                style={{
-                  borderBottom: "1px solid var(--border)",
-                  padding: "0.58rem 0.4rem",
-                  fontSize: "0.81rem",
-                  cursor: "pointer",
-                  borderRadius: 6,
-                }}
-              >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span>
-                    <span className="mono tone-muted">{item.id}</span> ·{" "}
-                    <b className="tone-brand">{item.buyer}</b>
-                  </span>
-                  <span className={`pill pill-${item.ended === "deal" ? "emerald" : item.ended === "deadlock" ? "red" : "amber"}`}>
-                    {item.ended.toUpperCase()} · {item.rounds}R
-                  </span>
-                </div>
-                <div className="tone-muted" style={{ fontSize: "0.75rem", marginTop: 4 }}>
-                  {item.last_text}
-                </div>
-              </div>
-            ))}
-          </div>
+        <div style={{ display: "flex", gap: "0.55rem", flexWrap: "wrap", marginBottom: "0.75rem" }}>
+          <select className="select" style={{ width: 185 }} value={outcomeFilter} onChange={(e) => setOutcomeFilter(e.target.value)}>
+            <option value="all">All Outcomes</option>
+            <option value="deal">Agreements ({outcomes?.deal || 0})</option>
+            <option value="seller_walked">Red-Line Exit ({outcomes?.seller_walked || 0})</option>
+            <option value="buyer_walked">Buyer Walked ({outcomes?.buyer_walked || 0})</option>
+            <option value="deadlock">Deadlock ({outcomes?.deadlock || 0})</option>
+          </select>
+          <input
+            className="input"
+            style={{ flex: 1, minWidth: 180 }}
+            placeholder="Search session, buyer, or SKU (e.g. neg-014, S012)..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+          {filteredNegotiations.length > 12 && (
+            <button className="btn" onClick={() => setShowAllRows((v) => !v)}>
+              {showAllRows ? "Show 12" : `Show all (${filteredNegotiations.length})`}
+            </button>
+          )}
+        </div>
+
+        <div className="table-wrap" style={{ maxHeight: showAllRows ? 460 : "none" }}>
+          <table className="ent-table">
+            <thead>
+              <tr>
+                <th>Session</th>
+                <th>Buyer</th>
+                <th>Basket</th>
+                <th>Outcome</th>
+                <th>Rounds</th>
+                <th>Agreed</th>
+                <th>Profit</th>
+                <th>Score</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(showAllRows ? filteredNegotiations : filteredNegotiations.slice(0, 12)).map((row) => (
+                <tr key={row.id}>
+                  <td className="mono">{row.id}</td>
+                  <td>{row.buyer}</td>
+                  <td className="mono" style={{ fontSize: "0.74rem" }}>{row.skus_summary || "—"}</td>
+                  <td>
+                    <span className={`pill pill-${row.ended === "deal" ? "emerald" : row.ended === "deadlock" ? "red" : "amber"}`}>
+                      {row.ended === "deal" ? "Agreement" : row.ended === "seller_walked" ? "Red-Line Exit" : row.ended}
+                    </span>
+                  </td>
+                  <td className="mono">{row.rounds}</td>
+                  <td className="mono">{row.deal_total ? `₹${row.deal_total.toLocaleString("en-IN")}` : "—"}</td>
+                  <td className="mono tone-emerald">{row.profit ? `₹${row.profit.toLocaleString("en-IN")}` : "—"}</td>
+                  <td className="mono">{row.score_pts}</td>
+                  <td>
+                    <button
+                      className="btn"
+                      style={{ padding: "0.24rem 0.55rem", fontSize: "0.72rem" }}
+                      onClick={() => onOpenReplay(row.id)}
+                    >
+                      <Play size={11} /> Replay
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>

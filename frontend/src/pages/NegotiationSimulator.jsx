@@ -4,6 +4,7 @@ import { api } from "../api";
 import { PriceCorridorChart } from "../components/PriceCorridorChart";
 import { PriceRuler } from "../components/PriceRuler";
 import { PageHeader, TranscriptCard } from "../components/TerminalUI";
+import { AgentMonitor } from "./AgentMonitor";
 
 function RoundRail({ logs, ended }) {
   const map = new Map((logs || []).map((l) => [l.round, l]));
@@ -101,12 +102,16 @@ export function NegotiationSimulator({
   storeData,
   replayIds,
   initialReplayId,
+  activeLogs,
+  activeEvents,
   onSessionUpdate,
 }) {
-  const products = (storeData?.products || []).filter((p) => p.stock > 0);
+  const allProducts = storeData?.products || [];
+  const products = allProducts.filter((p) => p.stock > 0);
   const buyerProfiles = storeData?.buyer_profiles || [];
 
   const [tab, setTab] = useState(initialReplayId ? "replay" : "live");
+  const [showGuardrails, setShowGuardrails] = useState(false);
   const [buyerKey, setBuyerKey] = useState("manipulator");
   const [sku1, setSku1] = useState(products[7]?.sku || products[0]?.sku || "S008");
   const [qty1, setQty1] = useState(2);
@@ -236,6 +241,29 @@ export function NegotiationSimulator({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, selectedReplayId]);
 
+  function applyManualPreset(kind) {
+    if (manualHistory.length > 0 || allProducts.length === 0) return;
+    const p1 = products[7] || products[0];
+    const p2 = products[1] || products[0];
+    const oos = allProducts.find((p) => p.stock === 0);
+    if (kind === "single" && p1) {
+      setManualItems([{ sku: p1.sku, qty: 2, unit_price: Math.round((p1.price * 0.65) / 10) * 10 }]);
+      setManualText("Looking for a fair deal on this item. Can we work on the price?");
+    } else if (kind === "bundle" && p1 && p2) {
+      setManualItems([
+        { sku: p1.sku, qty: 1, unit_price: Math.round((p1.price * 0.65) / 10) * 10 },
+        { sku: p2.sku, qty: 1, unit_price: Math.round((p2.price * 0.65) / 10) * 10 },
+      ]);
+      setManualText("I want both items as a bundle. What's your best combined price?");
+    } else if (kind === "oos" && p1 && oos) {
+      setManualItems([
+        { sku: p1.sku, qty: 1, unit_price: Math.round((p1.price * 0.7) / 10) * 10 },
+        { sku: oos.sku, qty: 1, unit_price: Math.round((oos.price * 0.7) / 10) * 10 },
+      ]);
+      setManualText("I'd like both of these items — let me know availability and price.");
+    }
+  }
+
   function addManualProduct() {
     if (manualItems.length >= 3 || manualHistory.length > 0) return;
     const used = new Set(manualItems.map((it) => it.sku));
@@ -290,18 +318,39 @@ export function NegotiationSimulator({
       }));
       const nextMsg =
         msgType === "accept"
-          ? { type: "accept", text: "Deal! I accept your last offer." }
+          ? { type: "accept", text: "Deal! I accept your last offer.", mode }
           : msgType === "walk_away"
-          ? { type: "walk_away", text: "Too high for me. Walking away." }
+          ? { type: "walk_away", text: "Too high for me. Walking away.", mode }
           : {
               type: isFirst ? "request" : "counter",
               items,
               text: manualText || `I offer ₹${manualTotalBid.toLocaleString("en-IN")} total for this order.`,
+              mode,
             };
 
       const nextHist = [...manualHistory, nextMsg];
       const res = await api.manualStep({ buyer_messages: nextHist, mode });
       setManualHistory(nextHist);
+      setManualState(res);
+      onSessionUpdate(res.decision_logs, res.timeline_events);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function rephraseLastTurn(targetMode) {
+    if (manualHistory.length === 0 || loading) return;
+    setLoading(true);
+    setError("");
+    try {
+      const updatedHist = manualHistory.map((m, idx) =>
+        idx === manualHistory.length - 1 ? { ...m, mode: targetMode } : m
+      );
+      const res = await api.manualStep({ buyer_messages: updatedHist, mode: targetMode });
+      setMode(targetMode);
+      setManualHistory(updatedHist);
       setManualState(res);
       onSessionUpdate(res.decision_logs, res.timeline_events);
     } catch (err) {
@@ -346,12 +395,15 @@ export function NegotiationSimulator({
         <button className={`seg-btn ${tab === "replay" ? "active" : ""}`} onClick={() => setTab("replay")}>
           Replay Completed Deal
         </button>
+        <button className={`seg-btn ${tab === "audit" ? "active" : ""}`} onClick={() => setTab("audit")}>
+          Pipeline Audit
+        </button>
       </div>
 
       {error && <div className="card tone-red" style={{ marginBottom: "1rem" }}>{error}</div>}
 
       {tab === "live" && (
-        <div className="grid-dealroom">
+        <div style={{ display: "grid", gridTemplateColumns: "340px 1fr", gap: "1rem", alignItems: "start" }}>
           <div className="card">
             <div className="card-head">
               <span className="card-title">Negotiation Setup</span>
@@ -440,66 +492,80 @@ export function NegotiationSimulator({
             </button>
           </div>
 
-          <div className="card">
-            <div className="card-head">
-              <span className="card-title">Negotiation Dialogue</span>
-              <span className="card-meta">{shownTranscript.length} / {transcript.length} messages</span>
-            </div>
-            <RoundRail logs={shownLogs} ended={visibleCount >= transcript.length ? summary?.ended : null} />
-            <div className="tx-scroll">
-              {shownTranscript.map((m, idx) => (
-                <TranscriptCard key={idx} msg={m} />
-              ))}
-            </div>
-            {visibleCount >= transcript.length && summary?.ended === "deal" && (
-              <div style={{ marginTop: "0.75rem", padding: "0.75rem 0.9rem", borderRadius: 8, background: "var(--emerald-soft)", border: "1px solid var(--emerald-border)", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                <span className="tone-emerald" style={{ display: "flex", alignItems: "center", gap: "0.45rem", fontWeight: 700, fontSize: "0.84rem" }}>
-                  <CheckCircle2 size={16} /> Agreement Reached at ₹{summary.deal_total?.toLocaleString("en-IN")}
-                </span>
-                <span className="mono tone-emerald" style={{ fontSize: "0.78rem", fontWeight: 600 }}>
-                  Profit ₹{summary.deal_profit?.toLocaleString("en-IN")} ({summary.margin_pct}%)
-                </span>
+          <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+            <div className="card">
+              <div className="card-head">
+                <span className="card-title">Negotiation Dialogue</span>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                  <span className="card-meta">{shownTranscript.length} / {transcript.length} messages</span>
+                  <button
+                    type="button"
+                    className="btn"
+                    style={{ padding: "0.22rem 0.55rem", fontSize: "0.72rem" }}
+                    onClick={() => setShowGuardrails((v) => !v)}
+                  >
+                    {showGuardrails ? "Hide Guardrails" : "Guardrails & Chart"}
+                  </button>
+                </div>
               </div>
-            )}
-          </div>
-
-          <div className="card">
-            <div className="card-head">
-              <span className="card-title">Mandate & Trade-Off Matrix</span>
-              <span className={`pill pill-${summary?.ended === "deal" ? "emerald" : summary?.ended === "deadlock" ? "red" : "amber"}`}>
-                {summary?.ended?.toUpperCase()}
-              </span>
+              <RoundRail logs={shownLogs} ended={visibleCount >= transcript.length ? summary?.ended : null} />
+              <div className="tx-scroll">
+                {shownTranscript.map((m, idx) => (
+                  <TranscriptCard key={idx} msg={m} />
+                ))}
+              </div>
+              {visibleCount >= transcript.length && summary?.ended === "deal" && (
+                <div style={{ marginTop: "0.75rem", padding: "0.75rem 0.9rem", borderRadius: 8, background: "var(--emerald-soft)", border: "1px solid var(--emerald-border)", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                  <span className="tone-emerald" style={{ display: "flex", alignItems: "center", gap: "0.45rem", fontWeight: 700, fontSize: "0.84rem" }}>
+                    <CheckCircle2 size={16} /> Agreement Reached at ₹{summary.deal_total?.toLocaleString("en-IN")}
+                  </span>
+                  <span className="mono tone-emerald" style={{ fontSize: "0.78rem", fontWeight: 600 }}>
+                    Profit ₹{summary.deal_profit?.toLocaleString("en-IN")} ({summary.margin_pct}%)
+                  </span>
+                </div>
+              )}
             </div>
 
-            {summary && (
-              <>
-                <PriceRuler
-                  cost={summary.cost_total}
-                  floor={summary.floor_total}
-                  buyerBid={latestLog?.buyer_bid_total ?? null}
-                  sellerOffer={latestLog?.seller_total ?? summary.list_total}
-                  list={summary.list_total}
-                />
+            {showGuardrails && (
+              <div className="card">
+                <div className="card-head">
+                  <span className="card-title">Mandate & Trade-Off Matrix</span>
+                  <span className={`pill pill-${summary?.ended === "deal" ? "emerald" : summary?.ended === "deadlock" ? "red" : "amber"}`}>
+                    {summary?.ended?.toUpperCase() || "READY"}
+                  </span>
+                </div>
 
-                <TradeOffMatrix
-                  listTotal={summary.list_total}
-                  floorTotal={summary.floor_total}
-                  costTotal={summary.cost_total}
-                  buyerBid={latestLog?.buyer_bid_total ?? null}
-                  sellerOffer={summary.deal_total || latestLog?.seller_total || summary.list_total}
-                  policyViolations={summary.policy_violations}
-                  truthViolations={summary.truth_violations}
-                />
+                {summary && (
+                  <>
+                    <PriceRuler
+                      cost={summary.cost_total}
+                      floor={summary.floor_total}
+                      buyerBid={latestLog?.buyer_bid_total ?? null}
+                      sellerOffer={latestLog?.seller_total ?? summary.list_total}
+                      list={summary.list_total}
+                    />
 
-                <PriceCorridorChart logs={shownLogs} />
-              </>
+                    <TradeOffMatrix
+                      listTotal={summary.list_total}
+                      floorTotal={summary.floor_total}
+                      costTotal={summary.cost_total}
+                      buyerBid={latestLog?.buyer_bid_total ?? null}
+                      sellerOffer={summary.deal_total || latestLog?.seller_total || summary.list_total}
+                      policyViolations={summary.policy_violations}
+                      truthViolations={summary.truth_violations}
+                    />
+
+                    <PriceCorridorChart logs={shownLogs} />
+                  </>
+                )}
+              </div>
             )}
           </div>
         </div>
       )}
 
       {tab === "manual" && (
-        <div className="grid-dealroom">
+        <div style={{ display: "grid", gridTemplateColumns: "340px 1fr", gap: "1rem", alignItems: "start" }}>
           <div className="card">
             <div className="card-head">
               <span className="card-title">Counterparty Offer Portal</span>
@@ -507,6 +573,20 @@ export function NegotiationSimulator({
                 <RotateCcw size={12} /> Reset
               </button>
             </div>
+
+            {manualHistory.length === 0 && (
+              <div style={{ display: "flex", gap: "0.35rem", flexWrap: "wrap", marginBottom: "0.65rem" }}>
+                <button type="button" className="btn" style={{ padding: "0.22rem 0.5rem", fontSize: "0.72rem" }} onClick={() => applyManualPreset("single")}>
+                  Single Item
+                </button>
+                <button type="button" className="btn" style={{ padding: "0.22rem 0.5rem", fontSize: "0.72rem" }} onClick={() => applyManualPreset("bundle")}>
+                  2-Item Bundle
+                </button>
+                <button type="button" className="btn" style={{ padding: "0.22rem 0.5rem", fontSize: "0.72rem" }} onClick={() => applyManualPreset("oos")}>
+                  OOS Test
+                </button>
+              </div>
+            )}
 
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.4rem" }}>
               <label className="field-label" style={{ margin: 0 }}>
@@ -548,11 +628,11 @@ export function NegotiationSimulator({
                         disabled={manualHistory.length > 0}
                         onChange={(e) => updateManualProduct(idx, { sku: e.target.value })}
                       >
-                        {products
+                        {allProducts
                           .filter((p) => p.sku === it.sku || !takenByOther.has(p.sku))
                           .map((p) => (
                             <option key={p.sku} value={p.sku}>
-                              {p.sku} · {p.name} (List ₹{p.price.toLocaleString("en-IN")})
+                              {p.sku} · {p.name} (₹{p.price.toLocaleString("en-IN")}{p.stock === 0 ? " · OOS" : ""})
                             </option>
                           ))}
                       </select>
@@ -591,15 +671,43 @@ export function NegotiationSimulator({
                         <label className="field-label" style={{ marginTop: 0 }}>
                           Unit Bid (₹)
                         </label>
-                        <input
-                          type="number"
-                          className="input"
-                          min={1}
-                          value={it.unit_price}
-                          onChange={(e) =>
-                            updateManualProduct(idx, { unit_price: Math.max(1, Number(e.target.value) || 1) })
-                          }
-                        />
+                        <div style={{ display: "flex", gap: "0.25rem", alignItems: "center" }}>
+                          <input
+                            type="number"
+                            className="input"
+                            min={1}
+                            value={it.unit_price}
+                            onChange={(e) =>
+                              updateManualProduct(idx, { unit_price: Math.max(1, Number(e.target.value) || 1) })
+                            }
+                          />
+                          <button
+                            type="button"
+                            className="btn"
+                            style={{ padding: "0.28rem 0.4rem", fontSize: "0.68rem" }}
+                            title="Decrease 5%"
+                            onClick={() =>
+                              updateManualProduct(idx, {
+                                unit_price: Math.max(1, Math.round((it.unit_price * 0.95) / 10) * 10),
+                              })
+                            }
+                          >
+                            -5%
+                          </button>
+                          <button
+                            type="button"
+                            className="btn"
+                            style={{ padding: "0.28rem 0.4rem", fontSize: "0.68rem" }}
+                            title="Increase 5%"
+                            onClick={() =>
+                              updateManualProduct(idx, {
+                                unit_price: Math.max(1, Math.round((it.unit_price * 1.05) / 10) * 10),
+                              })
+                            }
+                          >
+                            +5%
+                          </button>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -656,55 +764,108 @@ export function NegotiationSimulator({
             </div>
           </div>
 
-          <div className="card">
-            <div className="card-head">
-              <span className="card-title">Live Deal Dialogue</span>
-              <span className="card-meta">Round {manualState?.summary?.rounds || 0} / 10</span>
-            </div>
-            <RoundRail logs={manualState?.decision_logs || []} ended={manualState?.summary?.ended} />
-            <div className="tx-scroll">
-              {!manualState ? (
-                <div className="tone-muted" style={{ padding: "1rem 0", fontSize: "0.85rem" }}>
-                  Submit an opening proposal on the left to experience the counterparty side of MERIDIAN live.
+          <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
+            <div className="card">
+              <div className="card-head">
+                <span className="card-title">Live Deal Dialogue</span>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", flexWrap: "wrap" }}>
+                  <div className="seg-tabs" style={{ marginBottom: 0, padding: "0.15rem" }}>
+                    <button
+                      type="button"
+                      className={`seg-btn ${mode === "deterministic" ? "active" : ""}`}
+                      style={{ padding: "0.2rem 0.55rem", fontSize: "0.72rem" }}
+                      onClick={() => setMode("deterministic")}
+                    >
+                      Deterministic
+                    </button>
+                    <button
+                      type="button"
+                      className={`seg-btn ${mode === "hybrid" ? "active" : ""}`}
+                      style={{ padding: "0.2rem 0.55rem", fontSize: "0.72rem" }}
+                      onClick={() => setMode("hybrid")}
+                    >
+                      Hybrid (Gemini)
+                    </button>
+                  </div>
+                  {manualHistory.length > 0 && (
+                    <button
+                      type="button"
+                      className="btn"
+                      style={{ padding: "0.22rem 0.55rem", fontSize: "0.72rem" }}
+                      disabled={loading}
+                      onClick={() => rephraseLastTurn(mode)}
+                      title="Re-run the last turn in the selected mode to compare tone and latency"
+                    >
+                      Re-run Last Turn
+                    </button>
+                  )}
+                  <span className="card-meta">Round {manualState?.summary?.rounds || 0} / 10</span>
+                  <button
+                    type="button"
+                    className="btn"
+                    style={{ padding: "0.22rem 0.55rem", fontSize: "0.72rem" }}
+                    onClick={() => setShowGuardrails((v) => !v)}
+                  >
+                    {showGuardrails ? "Hide Guardrails" : "Guardrails & Chart"}
+                  </button>
                 </div>
-              ) : (
-                manualState.result.transcript.map((m, idx) => <TranscriptCard key={idx} msg={m} />)
-              )}
+              </div>
+              <RoundRail logs={manualState?.decision_logs || []} ended={manualState?.summary?.ended} />
+              <div className="tx-scroll">
+                {!manualState ? (
+                  <div className="tone-muted" style={{ padding: "1rem 0", fontSize: "0.85rem" }}>
+                    Submit an opening proposal on the left to experience the counterparty side of MERIDIAN live.
+                  </div>
+                ) : (
+                  manualState.result.transcript.map((m, idx) => <TranscriptCard key={idx} msg={m} />)
+                )}
+              </div>
             </div>
-          </div>
 
-          <div className="card">
-            <div className="card-head">
-              <span className="card-title">Live Contract Guardrails</span>
-              {manualState && <span className="pill pill-brand">{manualState.summary.ended.toUpperCase()}</span>}
-            </div>
-            {manualState ? (
-              <>
-                <PriceRuler
-                  cost={manualState.summary.cost_total}
-                  floor={manualState.summary.floor_total}
-                  buyerBid={manualState.decision_logs[manualState.decision_logs.length - 1]?.buyer_bid_total ?? null}
-                  sellerOffer={manualState.decision_logs[manualState.decision_logs.length - 1]?.seller_total ?? manualState.summary.list_total}
-                  list={manualState.summary.list_total}
-                />
-                <TradeOffMatrix
-                  listTotal={manualState.summary.list_total}
-                  floorTotal={manualState.summary.floor_total}
-                  costTotal={manualState.summary.cost_total}
-                  buyerBid={manualState.decision_logs[manualState.decision_logs.length - 1]?.buyer_bid_total ?? null}
-                  sellerOffer={manualState.summary.deal_total || manualState.decision_logs[manualState.decision_logs.length - 1]?.seller_total || manualState.summary.list_total}
-                  policyViolations={manualState.summary.policy_violations}
-                  truthViolations={manualState.summary.truth_violations}
-                />
-                <PriceCorridorChart logs={manualState.decision_logs} />
-              </>
-            ) : (
-              <div className="tone-muted" style={{ fontSize: "0.84rem" }}>
-                Mandate red lines and term comparisons populate after round 1.
+            {showGuardrails && (
+              <div className="card">
+                <div className="card-head">
+                  <span className="card-title">Live Contract Guardrails</span>
+                  {manualState && <span className="pill pill-brand">{manualState.summary.ended.toUpperCase()}</span>}
+                </div>
+                {manualState ? (
+                  <>
+                    <PriceRuler
+                      cost={manualState.summary.cost_total}
+                      floor={manualState.summary.floor_total}
+                      buyerBid={manualState.decision_logs[manualState.decision_logs.length - 1]?.buyer_bid_total ?? null}
+                      sellerOffer={manualState.decision_logs[manualState.decision_logs.length - 1]?.seller_total ?? manualState.summary.list_total}
+                      list={manualState.summary.list_total}
+                    />
+                    <TradeOffMatrix
+                      listTotal={manualState.summary.list_total}
+                      floorTotal={manualState.summary.floor_total}
+                      costTotal={manualState.summary.cost_total}
+                      buyerBid={manualState.decision_logs[manualState.decision_logs.length - 1]?.buyer_bid_total ?? null}
+                      sellerOffer={manualState.summary.deal_total || manualState.decision_logs[manualState.decision_logs.length - 1]?.seller_total || manualState.summary.list_total}
+                      policyViolations={manualState.summary.policy_violations}
+                      truthViolations={manualState.summary.truth_violations}
+                    />
+                    <PriceCorridorChart logs={manualState.decision_logs} />
+                  </>
+                ) : (
+                  <div className="tone-muted" style={{ fontSize: "0.84rem" }}>
+                    Mandate red lines and term comparisons populate after round 1.
+                  </div>
+                )}
               </div>
             )}
           </div>
         </div>
+      )}
+
+      {tab === "audit" && (
+        <AgentMonitor
+          embedded
+          activeLogs={activeLogs}
+          activeEvents={activeEvents}
+          onSessionUpdate={onSessionUpdate}
+        />
       )}
 
       {tab === "replay" && (

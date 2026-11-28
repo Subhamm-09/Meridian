@@ -2,19 +2,15 @@ import React from "react";
 import {
   Activity,
   BarChart3,
-  Layers,
   MessageSquare,
   ShieldAlert,
-  Sliders,
 } from "lucide-react";
 
 const NAV_ITEMS = [
   { id: "command", keycap: "1", label: "Campaign Overview", icon: BarChart3 },
-  { id: "simulator", keycap: "2", label: "Deal Room & Replay", icon: MessageSquare },
-  { id: "monitor", keycap: "3", label: "Decision Stack & Audit", icon: Layers },
-  { id: "economics", keycap: "4", label: "Mandate Designer", icon: Sliders },
-  { id: "adversarial", keycap: "5", label: "Exception & Threat Lab", icon: ShieldAlert },
-  { id: "benchmarks", keycap: "6", label: "Benchmark & Fairness", icon: Activity },
+  { id: "simulator", keycap: "2", label: "Deal Room", icon: MessageSquare },
+  { id: "adversarial", keycap: "3", label: "Threat Lab", icon: ShieldAlert },
+  { id: "benchmarks", keycap: "4", label: "Benchmarks", icon: Activity },
 ];
 
 export function Sidebar({ activePage, onNavigate, health, kpis }) {
@@ -140,6 +136,10 @@ export function TranscriptCard({ msg }) {
     .map((it) => `${it.qty}× ${it.sku}${it.unit_price !== undefined ? ` @ ₹${Number(it.unit_price).toLocaleString("en-IN")}` : ""}`)
     .join(" · ");
   const violations = Array.isArray(msg.violations) ? msg.violations : [];
+  const modeLabel = !isBuyer && msg.mode ? (msg.mode === "hybrid" ? "GEMINI" : "DET") : null;
+  const latencyLabel = !isBuyer && msg.latency_ms !== undefined && msg.latency_ms !== null
+    ? `${Number(msg.latency_ms).toFixed(1)} ms`
+    : null;
 
   return (
     <div className={`tx-bubble ${isBuyer ? "buyer" : "seller"}`}>
@@ -147,8 +147,15 @@ export function TranscriptCard({ msg }) {
         <span className={isBuyer ? "tone-brand" : "tone-emerald"}>
           {isBuyer ? "Counterparty (Buyer Agent)" : "MERIDIAN Autonomous Seller"} · Round {msg.round}
         </span>
-        <span className={`pill pill-${msg.type === "accept" ? "emerald" : msg.type === "walk_away" ? "red" : isBuyer ? "brand" : "muted"}`}>
-          {String(msg.type || "").toUpperCase()}
+        <span style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
+          {(modeLabel || latencyLabel) && (
+            <span className={`pill ${msg.mode === "hybrid" ? "pill-brand" : "pill-muted"} mono`}>
+              {[modeLabel, latencyLabel].filter(Boolean).join(" · ")}
+            </span>
+          )}
+          <span className={`pill pill-${msg.type === "accept" ? "emerald" : msg.type === "walk_away" ? "red" : isBuyer ? "brand" : "muted"}`}>
+            {String(msg.type || "").toUpperCase()}
+          </span>
         </span>
       </div>
       {itemsText && <div className="tx-items">{itemsText}</div>}

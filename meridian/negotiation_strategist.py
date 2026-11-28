@@ -133,8 +133,12 @@ class NegotiationStrategist:
         # Cooperative round-5/6 safety: ensure impatient buyers don't walk at round 6
         if r == 5 and signal.concession_velocity > 0 and z is not None and -0.05 <= z < 0.30:
             alpha = min(alpha, 0.30)
+        if r == 5 and signal.concession_velocity > 0 and z is not None and z >= -0.15 and cum_gain >= 0.04:
+            alpha = min(alpha, 0.22)
         if r == 6 and z is not None and z >= -0.10 and opening_z is not None and opening_z >= 0.0:
             alpha = min(alpha, 0.10)
+        if r == 6 and signal.concession_velocity > 0 and z is not None and z >= -0.15 and cum_gain >= 0.04:
+            alpha = min(alpha, 0.08)
 
         return max(0.0, min(1.0, alpha))
 
@@ -216,18 +220,20 @@ class NegotiationStrategist:
                     if last_step <= 0
                     else min(target_total, econ.floor_total + int(0.08 * surplus))
                 )
+            elif r >= 8 and len(econ.sellable_lines) >= 2 and last_step > 0 and bid_total >= econ.floor_total:
+                accept_threshold = min(target_total, econ.floor_total + int(0.12 * surplus))
             elif r >= 6 and signal.concession_velocity <= 0.015:
                 accept_threshold = max(econ.floor_total, int(round(0.96 * target_total)))
 
             ev_accept = False
-            if r >= 7 and bid_total >= econ.floor_total and econ.potential_profit > 0:
+            if r >= 9 and bid_total >= econ.floor_total and econ.potential_profit > 0:
                 accept_val = (bid_total - econ.cost_total) / econ.potential_profit
                 # Risk of buyer walking away or hitting round-10 deadlock rises with round & stalls
                 p_fail = min(0.85, 0.15 * max(0, r - 6) + 0.20 * max(0, state.stall_rounds - 1) + (0.10 if is_decelerating else 0.0))
                 expected_next = min(target_total, bid_total + max(0, last_step))
                 wait_gain_val = (expected_next - econ.cost_total) / econ.potential_profit
                 ev_wait = (1.0 - p_fail) * wait_gain_val - p_fail * 0.25
-                if accept_val >= ev_wait and (state.stall_rounds >= 2 or r >= self.max_rounds - 1):
+                if accept_val >= ev_wait and (state.stall_rounds >= 3 or r >= self.max_rounds - 1):
                     ev_accept = True
 
             if econ.buyer_bid_all_lines_valid and (bid_total >= accept_threshold or ev_accept):
@@ -300,7 +306,15 @@ class NegotiationStrategist:
             else:
                 target_total = econ.floor_total
 
-        if state.floor_rejected and r >= self.max_rounds - 1:
+        if state.floor_rejected and (
+            r >= self.max_rounds - 1
+            or (
+                r >= 7
+                and state.stall_rounds >= 3
+                and signal.bid_vs_floor_ratio is not None
+                and signal.bid_vs_floor_ratio < -0.20
+            )
+        ):
             return ProposedAction(
                 action_type="walk_away",
                 rationale="Buyer rejected policy floor offer; exiting early to avoid deadlock.",
