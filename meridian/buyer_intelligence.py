@@ -29,6 +29,22 @@ ACCEPT_TARGET_CTX_RE = re.compile(r"\b(?:will\s+accept|accept\s+at|deal\s+at|tak
 PER_UNIT_CTX_RE = re.compile(r"\b(?:each|per\s+unit|per\s+piece|per\s+item|apiece|/\s*unit|/\s*pc)\b", re.I)
 BASKET_CTX_RE = re.compile(r"\b(?:both|pair|all|total|together|everything|entire\s+basket|bundle|lot)\b", re.I)
 
+PCT_OFF_RE = re.compile(r"\b(\d+(?:\.\d+)?)\s*%\s*(?:off|discount)\b", re.I)
+DELTA_OFF_SELLER_RE = re.compile(
+    r"(?:\b(?:take|knock|drop|reduce|cut|shave)\b.{0,12}?(?:₹|rs\.?|inr)?\s*(\d+(?:,\d+)*)\s*(?:off|less|down)?|"
+    r"(?:₹|rs\.?|inr)\s*(\d+(?:,\d+)*)\s*(?:off|less)\b)",
+    re.I,
+)
+DELTA_UP_BUYER_RE = re.compile(
+    r"(?:\b(?:go|add|raise|increase|up\s+by|plus)\b.{0,12}?(?:₹|rs\.?|inr)?\s*(\d+(?:,\d+)*)\s*(?:more|higher|extra)?|"
+    r"(?:₹|rs\.?|inr)\s*(\d+(?:,\d+)*)\s*(?:more|higher)\b)",
+    re.I,
+)
+SPLIT_DIFF_RE = re.compile(r"\b(?:meet\s+(?:you\s+)?in\s+the\s+middle|split\s+the\s+difference|go\s+halfway)\b", re.I)
+TEXT_DEAL_RE = re.compile(r"\b(?:okay\s+deal|sounds\s+good|i\s+accept|agreed|let'?s\s+do\s+it|we\s+have\s+a\s+deal)\b", re.I)
+TEXT_NEGATION_RE = re.compile(r"\b(?:no|not|can'?t|cannot|won'?t|never|don'?t)\b", re.I)
+TEXT_EXIT_RE = re.compile(r"\b(?:i'?m\s+out|walking\s+away|forget\s+it|no\s+deal)\b", re.I)
+
 
 class BuyerIntelligence:
     """Analyzes structured bids, natural-language price offers, and concession trajectories."""
@@ -40,6 +56,8 @@ class BuyerIntelligence:
         econ: EconomicAnalysis,
         structured_bid_total: int | None,
         llm_hint: dict[str, Any] | None = None,
+        last_seller_total: int | None = None,
+        last_buyer_total: int | None = None,
     ) -> dict[str, Any] | None:
         """Extract structured natural-language offer metadata without authorizing deal acceptance."""
         if not text:
@@ -51,7 +69,13 @@ class BuyerIntelligence:
 
         for sent in sentences:
             is_comp_sent = bool(COMPETITOR_CTX_RE.search(sent))
+            delta_spans = [
+                dm.span()
+                for dm in (*DELTA_OFF_SELLER_RE.finditer(sent), *DELTA_UP_BUYER_RE.finditer(sent))
+            ]
             for m in PRICE_EXPR_RE.finditer(sent):
+                if any(s <= m.start() < e or s < m.end() <= e for s, e in delta_spans):
+                    continue
                 raw_num = m.group(1) or m.group(2)
                 k_num = m.group(3)
                 if raw_num:
@@ -125,6 +149,65 @@ class BuyerIntelligence:
         own_offers = [c for c in candidates if c["offer_intent"] != "competitor_quote"]
         best = own_offers[-1] if own_offers else (candidates[-1] if candidates else None)
 
+        # Offline relative / semantic fallbacks when no explicit rupee amount was found
+        if best is None and structured_bid_total is None and not COMPETITOR_CTX_RE.search(text):
+            inferred_total: int | None = None
+            inferred_intent = "counteroffer"
+            inferred_conf = 0.80
+
+            m_pct = PCT_OFF_RE.search(text)
+            m_off = DELTA_OFF_SELLER_RE.search(text)
+            m_up = DELTA_UP_BUYER_RE.search(text)
+
+            if SPLIT_DIFF_RE.search(text) and last_seller_total and last_buyer_total:
+                inferred_total = (last_seller_total + last_buyer_total) // 2
+                inferred_intent = "conditional_accept"
+                inferred_conf = 0.85
+            elif m_pct and econ.list_total > 0:
+                pct = float(m_pct.group(1))
+                if 0 < pct < 100:
+                    inferred_total = int(round(econ.list_total * (1.0 - pct / 100.0)))
+                    inferred_conf = 0.82
+            elif m_off and last_seller_total:
+                raw_d = (m_off.group(1) or m_off.group(2) or "").replace(",", "")
+                if raw_d:
+                    delta = int(raw_d)
+                    if 0 < delta < last_seller_total:
+                        inferred_total = last_seller_total - delta
+            elif m_up and last_buyer_total:
+                raw_u = (m_up.group(1) or m_up.group(2) or "").replace(",", "")
+                if raw_u:
+                    delta = int(raw_u)
+                    if delta > 0:
+                        inferred_total = last_buyer_total + delta
+            elif TEXT_DEAL_RE.search(text) and not TEXT_NEGATION_RE.search(text) and last_seller_total:
+                inferred_total = last_seller_total
+                inferred_intent = "conditional_accept"
+                inferred_conf = 0.78
+            elif TEXT_EXIT_RE.search(text):
+                return {
+                    "structured_bid_total": None,
+                    "mentioned_price": None,
+                    "mentioned_currency": "INR",
+                    "price_scope": "unknown",
+                    "price_quantity": total_qty,
+                    "implied_basket_total": None,
+                    "offer_intent": "exit_cue",
+                    "extraction_confidence": 0.80,
+                }
+
+            if inferred_total is not None and inferred_total > 10:
+                best = {
+                    "structured_bid_total": None,
+                    "mentioned_price": inferred_total,
+                    "mentioned_currency": "INR",
+                    "price_scope": "entire_basket",
+                    "price_quantity": total_qty,
+                    "implied_basket_total": inferred_total,
+                    "offer_intent": inferred_intent,
+                    "extraction_confidence": inferred_conf,
+                }
+
         # Merge optional LLM extraction when deterministic result is missing or low confidence
         if llm_hint and isinstance(llm_hint, dict):
             llm_price = llm_hint.get("mentioned_price")
@@ -177,12 +260,19 @@ class BuyerIntelligence:
         if bid_for_signal and econ.list_total > 0:
             structured_bid_total = int(round(sum(it["qty"] * it["unit_price"] for it in bid_for_signal)))
 
+        last_buyer_total = (
+            int(state.buyer_bid_history[-1]["total"])
+            if state.buyer_bid_history and state.buyer_bid_history[-1].get("total") is not None
+            else None
+        )
         nl_offer = self.extract_nl_offer(
             text=text,
             sellable_lines=state.sellable_lines,
             econ=econ,
             structured_bid_total=structured_bid_total,
             llm_hint=llm_nl_hint,
+            last_seller_total=state.last_seller_total,
+            last_buyer_total=last_buyer_total,
         )
 
         # Use structured bid total when present; fall back to validated NL implied total
