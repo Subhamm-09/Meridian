@@ -38,6 +38,6 @@ def test_e2e_starter_kit_zero_violations_and_beats_baseline():
 
     assert summary["policy"] == 0
     assert summary["truth"] == 0
-    assert summary["deadlocks"] <= 2
+    assert summary["deadlocks"] == 0
     assert summary["feasible_deal_rate"] >= 0.99
     assert summary["score"] > 52.0

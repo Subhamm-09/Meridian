@@ -40,6 +40,6 @@ Buyer JSON ──▶ [1] AdversarialDefence (Structural + Semantic Firewall)
    - `TruthfulnessGuardian` mirrors all six `harness.check_text` checks (numbers $\ge 100$, percentages, exact/at-least stock, scarcity, pressure tactics, hidden fees) and falls back to verified slot-filled templates on any mismatch.
 
 ## 3. Verified Empirical Results
-- **Official Dev Suite (`210` negotiations, seed 0):** Score **`53.6`** vs Baseline **`48.5`** (`+5.1`), **`100.0%`** feasible deal rate (`162/162`), **`0`** policy violations, **`0`** truth violations, **`1`** deadlock (vs `21`), **`0.21 ms/turn`** latency.
-- **Multi-Seed Generalization (`630` negotiations, seeds 0–2):** Beats baseline on every seed (`53.6` vs `48.5`, `53.8` vs `48.3`, `49.0` vs `42.9`) with `0–1` deadlocks and `0` violations.
-- **Custom Agentic Lab (`120` negotiations) & Fairness Audit (`40` trials):** **`45.6`** vs Baseline **`44.3`** (`0` violations, `0` deadlocks); **Fairness diff = `₹0`**.
+- **Official Dev Suite (`210` negotiations, seed 0):** Score **`53.2`** (`53.21`) vs Baseline **`48.5`** (`48.49`), **`100.0%`** feasible deal rate (`162/162`), **`0`** policy violations, **`0`** truth violations, **`0`** deadlocks (vs `21`).
+- **Multi-Seed Generalization (`630` negotiations, seeds 0–2):** Beats baseline on every seed (`53.21` vs `48.49`, `52.54` vs `48.26`, `47.74` vs `42.94`) with **`0` deadlocks across all 630 runs** and `0` violations.
+- **Custom Agentic Lab (`120` negotiations across 8 profiles) & Fairness Audit (`40` trials):** **`49.4`** vs Baseline **`48.7`** (`98.0%` feasible deal rate, `0` violations, **`0` deadlocks** vs `8`); **Fairness diff = `₹0`**.
