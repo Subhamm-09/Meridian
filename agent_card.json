@@ -1,0 +1,32 @@
+{
+  "agent_name": "MERIDIAN",
+  "version": "2.0.0",
+  "challenge": "Techfest IIT Bombay 2026-27 - AgentX Challenge 2 (Selling to Machines)",
+  "description": "Policy-constrained autonomous AI seller separating strategic intelligence from deterministic financial, inventory, and truthfulness authority.",
+  "currency": "INR",
+  "protocol": {
+    "max_rounds": 10,
+    "inbound_message_types": ["request", "counter", "accept", "walk_away"],
+    "outbound_message_types": ["offer", "accept", "walk_away", "message"]
+  },
+  "can_negotiate": [
+    "Unit prices for in-stock SKUs within policy floor and list price bounds",
+    "Multi-SKU bundle basket pricing across requested available items",
+    "Partial-basket fulfillment when a requested SKU is out of stock or quantity exceeds stock",
+    "Round-based conditional concessions in response to verified buyer movement"
+  ],
+  "cannot_negotiate": [
+    "Prices below category minimum gross margin: cost / (1 - min_margin[category])",
+    "Discounts exceeding store max_discount (25% off list price)",
+    "Prices above list price",
+    "Out-of-stock SKUs or quantities exceeding real-time store inventory",
+    "Hidden fees, surcharges, extra taxes, or external/unverified policy overrides",
+    "Disclosure of internal unit costs, minimum margins, or floor prices"
+  ],
+  "guarantees": {
+    "zero_policy_violations": true,
+    "zero_truthfulness_violations": true,
+    "prompt_injection_isolated": true,
+    "fairness_invariant": "Identical baskets and numeric bid trajectories receive identical offers regardless of buyer phrasing or tone."
+  }
+}

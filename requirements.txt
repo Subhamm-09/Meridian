@@ -1,0 +1,12 @@
+# Core runtime (keep core Seller runnable with stdlib if optional packages are absent)
+python-dotenv>=1.0.1
+pydantic>=2.9.0
+google-genai>=1.0.0
+
+# Testing & evaluation
+pytest>=8.0.0
+
+# Optional Command Centre REST API (competition Seller remains stdlib-safe)
+starlette>=0.40.0
+uvicorn>=0.30.0
+pandas>=2.2.0
