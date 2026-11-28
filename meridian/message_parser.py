@@ -28,8 +28,8 @@ from typing import Any
 # Price normalisation
 # ---------------------------------------------------------------------------
 
-_PRICE_STRIP_RE = re.compile(r"[₹\s,Rs.INR]", re.IGNORECASE)
-_PRICE_EXTRACT_RE = re.compile(r"[\d]+(?:\.\d+)?")
+_PRICE_STRIP_RE = re.compile(r"(?:₹|rs\.?|inr|[,\s])", re.IGNORECASE)
+_PRICE_EXTRACT_RE = re.compile(r"([\d]+(?:\.\d+)?)\s*(k)?", re.IGNORECASE)
 
 
 def _parse_price(raw: Any) -> int | None:
@@ -45,7 +45,9 @@ def _parse_price(raw: Any) -> int | None:
         cleaned = _PRICE_STRIP_RE.sub("", raw)
         m = _PRICE_EXTRACT_RE.search(cleaned)
         if m:
-            v = float(m.group())
+            v = float(m.group(1))
+            if m.group(2):
+                v *= 1000.0
             if v < 0:
                 return None
             return int(round(v))
