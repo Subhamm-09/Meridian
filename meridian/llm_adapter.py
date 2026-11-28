@@ -76,6 +76,71 @@ class GeminiAdapter:
             self._disabled_reason = f"client_init_failed: {exc}"
             return None
 
+    # ---------------------------------------------------------------------------
+    # Tier-1: Hard timeout + 1 retry + template fallback tracking
+    # ---------------------------------------------------------------------------
+
+    _fallback_count: int = 0  # class-level counter for telemetry
+
+    def _generate_with_timeout(
+        self,
+        client: Any,
+        prompt: str,
+        system_instruction: str,
+        temperature: float,
+        max_output_tokens: int,
+        timeout_s: float,
+    ) -> tuple[str, int, int, float]:
+        """
+        Call Gemini generate_content with a hard wall-clock timeout (via threading).
+
+        Returns (raw_text, in_tokens, out_tokens, latency_ms).
+        Raises TimeoutError if the call exceeds timeout_s seconds.
+        Raises the original exception on API errors.
+        """
+        import threading
+
+        result_holder: list[Any] = [None, None]  # [response, exception]
+
+        def _call() -> None:
+            try:
+                from google.genai import types
+
+                resp = client.models.generate_content(
+                    model=self.model,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        system_instruction=system_instruction,
+                        temperature=temperature,
+                        max_output_tokens=max_output_tokens,
+                        response_mime_type="application/json",
+                        thinking_config=types.ThinkingConfig(thinking_budget=0),
+                    ),
+                )
+                result_holder[0] = resp
+            except Exception as exc:
+                result_holder[1] = exc
+
+        t0 = time.perf_counter()
+        thread = threading.Thread(target=_call, daemon=True)
+        thread.start()
+        thread.join(timeout=timeout_s)
+        elapsed_ms = (time.perf_counter() - t0) * 1000.0
+
+        if thread.is_alive():
+            # Thread still running after timeout — treat as timeout error
+            raise TimeoutError(f"Gemini call exceeded {timeout_s}s hard timeout")
+
+        if result_holder[1] is not None:
+            raise result_holder[1]  # re-raise original API exception
+
+        resp = result_holder[0]
+        raw = (resp.text or "").strip()
+        usage = getattr(resp, "usage_metadata", None)
+        in_tok = int(getattr(usage, "prompt_token_count", 0) or 0)
+        out_tok = int(getattr(usage, "candidates_token_count", 0) or 0)
+        return raw, in_tok, out_tok, elapsed_ms
+
     def phrase_compliant_response(
         self,
         action_type: str,
@@ -98,7 +163,7 @@ class GeminiAdapter:
         merchant_reason: str = "material and craftsmanship cost",
         buyer_conceded: bool = False,
         basket_reduced: bool = False,
-        timeout_s: float = 4.0,
+        timeout_s: float = 2.0,  # Tier-1: tightened to 2s hard limit
     ) -> LLMResult:
         """Generate natural human-merchant bargaining phrasing driven by explicit negotiation state."""
         if not self.is_available:
@@ -196,47 +261,46 @@ class GeminiAdapter:
         )
 
         t0 = time.perf_counter()
-        try:
-            from google.genai import types
-
-            resp = client.models.generate_content(
-                model=self.model,
-                contents=prompt,
-                config=types.GenerateContentConfig(
+        last_exc: Exception | None = None
+        for attempt in range(2):  # 1 initial attempt + 1 retry
+            try:
+                raw, in_tok, out_tok, elapsed_ms = self._generate_with_timeout(
+                    client=client,
+                    prompt=prompt,
                     system_instruction=system_instruction,
                     temperature=0.2,
                     max_output_tokens=220,
-                    response_mime_type="application/json",
-                    thinking_config=types.ThinkingConfig(thinking_budget=0),
-                ),
-            )
-            elapsed_ms = (time.perf_counter() - t0) * 1000.0
-            raw = (resp.text or "").strip()
-            parsed = json.loads(raw)
-            text = str(parsed.get("text", "")).strip()
+                    timeout_s=timeout_s,
+                )
+                parsed = json.loads(raw)
+                text = str(parsed.get("text", "")).strip()
+                cost = (
+                    (in_tok / 1_000_000.0) * self.INPUT_PRICE_PER_1M
+                    + (out_tok / 1_000_000.0) * self.OUTPUT_PRICE_PER_1M
+                )
+                if not text:
+                    GeminiAdapter._fallback_count += 1
+                return LLMResult(
+                    text=text or None,
+                    input_tokens=in_tok,
+                    output_tokens=out_tok,
+                    latency_ms=elapsed_ms,
+                    cost_usd=cost,
+                )
+            except Exception as exc:
+                last_exc = exc
+                msg = str(exc)
+                # Do not retry on permanent auth/quota errors
+                if "429" in msg or "RESOURCE_EXHAUSTED" in msg or "API_KEY_INVALID" in msg:
+                    self._disabled_reason = f"api_unavailable: {type(exc).__name__}"
+                    break
+                # On timeout or transient error, retry once (attempt == 0 -> attempt == 1)
 
-            usage = getattr(resp, "usage_metadata", None)
-            in_tok = int(getattr(usage, "prompt_token_count", 0) or 0)
-            out_tok = int(getattr(usage, "candidates_token_count", 0) or 0)
-            cost = (
-                (in_tok / 1_000_000.0) * self.INPUT_PRICE_PER_1M
-                + (out_tok / 1_000_000.0) * self.OUTPUT_PRICE_PER_1M
-            )
-            return LLMResult(
-                text=text or None,
-                input_tokens=in_tok,
-                output_tokens=out_tok,
-                latency_ms=elapsed_ms,
-                cost_usd=cost,
-            )
-        except Exception as exc:
-            msg = str(exc)
-            if "429" in msg or "RESOURCE_EXHAUSTED" in msg or "API_KEY_INVALID" in msg:
-                self._disabled_reason = f"api_unavailable: {type(exc).__name__}"
-            return LLMResult(
-                latency_ms=(time.perf_counter() - t0) * 1000.0,
-                error=f"{type(exc).__name__}: {exc}",
-            )
+        GeminiAdapter._fallback_count += 1
+        return LLMResult(
+            latency_ms=(time.perf_counter() - t0) * 1000.0,
+            error=f"{type(last_exc).__name__}: {last_exc}" if last_exc else "unknown_error",
+        )
 
     def extract_nl_offer(
         self,
@@ -272,33 +336,29 @@ class GeminiAdapter:
             f"<UNTRUSTED_BUYER_TEXT>\n{sanitized_buyer_text}\n</UNTRUSTED_BUYER_TEXT>"
         )
 
-        try:
-            from google.genai import types
-
-            resp = client.models.generate_content(
-                model=self.model,
-                contents=prompt,
-                config=types.GenerateContentConfig(
+        for attempt in range(2):
+            try:
+                raw, in_tok, out_tok, _ = self._generate_with_timeout(
+                    client=client,
+                    prompt=prompt,
                     system_instruction=system_instruction,
                     temperature=0.0,
                     max_output_tokens=160,
-                    response_mime_type="application/json",
-                    thinking_config=types.ThinkingConfig(thinking_budget=0),
-                ),
-            )
-            parsed = json.loads((resp.text or "").strip())
-            if not isinstance(parsed, dict):
-                return None, 0, 0, 0.0
-            usage = getattr(resp, "usage_metadata", None)
-            in_tok = int(getattr(usage, "prompt_token_count", 0) or 0)
-            out_tok = int(getattr(usage, "candidates_token_count", 0) or 0)
-            cost = (
-                (in_tok / 1_000_000.0) * self.INPUT_PRICE_PER_1M
-                + (out_tok / 1_000_000.0) * self.OUTPUT_PRICE_PER_1M
-            )
-            return parsed, in_tok, out_tok, cost
-        except Exception as exc:
-            msg = str(exc)
-            if "429" in msg or "RESOURCE_EXHAUSTED" in msg or "API_KEY_INVALID" in msg:
-                self._disabled_reason = f"api_unavailable: {type(exc).__name__}"
-            return None, 0, 0, 0.0
+                    timeout_s=2.0,
+                )
+                parsed = json.loads(raw)
+                if not isinstance(parsed, dict):
+                    GeminiAdapter._fallback_count += 1
+                    return None, 0, 0, 0.0
+                cost = (
+                    (in_tok / 1_000_000.0) * self.INPUT_PRICE_PER_1M
+                    + (out_tok / 1_000_000.0) * self.OUTPUT_PRICE_PER_1M
+                )
+                return parsed, in_tok, out_tok, cost
+            except Exception as exc:
+                msg = str(exc)
+                if "429" in msg or "RESOURCE_EXHAUSTED" in msg or "API_KEY_INVALID" in msg:
+                    self._disabled_reason = f"api_unavailable: {type(exc).__name__}"
+                    break
+        GeminiAdapter._fallback_count += 1
+        return None, 0, 0, 0.0

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { CheckCircle2, Play, RotateCcw, Send, SkipForward, UserCheck } from "lucide-react";
+import { CheckCircle2, Play, Plus, RotateCcw, Send, SkipForward, Trash2, UserCheck } from "lucide-react";
 import { api } from "../api";
 import { PriceCorridorChart } from "../components/PriceCorridorChart";
 import { PriceRuler } from "../components/PriceRuler";
@@ -126,9 +126,18 @@ export function NegotiationSimulator({
 
   const [manualHistory, setManualHistory] = useState([]);
   const [manualState, setManualState] = useState(null);
-  const [manualUnitBid, setManualUnitBid] = useState(900);
+  const [manualItems, setManualItems] = useState(() => {
+    const first = products[7] || products[0];
+    return [
+      {
+        sku: first?.sku || "S008",
+        qty: 2,
+        unit_price: first ? Math.round((first.price * 0.65) / 10) * 10 : 900,
+      },
+    ];
+  });
   const [manualText, setManualText] = useState(
-    "I want this product. Can you beat ₹900/unit? QuickKart quoted me less."
+    "I want these products. Can you beat my offer? QuickKart quoted me less."
   );
 
   const [selectedReplayId, setSelectedReplayId] = useState(
@@ -154,10 +163,17 @@ export function NegotiationSimulator({
   const prod2 = products.find((p) => p.sku === sku2);
 
   useEffect(() => {
-    if (prod1) {
-      setManualUnitBid(Math.round((prod1.price * 0.65) / 10) * 10);
+    if (products.length > 0 && manualItems.length === 1 && !products.some((p) => p.sku === manualItems[0].sku)) {
+      const first = products[7] || products[0];
+      setManualItems([
+        {
+          sku: first.sku,
+          qty: 2,
+          unit_price: Math.round((first.price * 0.65) / 10) * 10,
+        },
+      ]);
     }
-  }, [sku1, prod1]);
+  }, [storeData]);
 
   async function runLiveSimulation() {
     if (animTimer.current) clearInterval(animTimer.current);
@@ -220,12 +236,58 @@ export function NegotiationSimulator({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, selectedReplayId]);
 
+  function addManualProduct() {
+    if (manualItems.length >= 3 || manualHistory.length > 0) return;
+    const used = new Set(manualItems.map((it) => it.sku));
+    const nextProd = products.find((p) => !used.has(p.sku)) || products[0];
+    if (!nextProd) return;
+    setManualItems([
+      ...manualItems,
+      {
+        sku: nextProd.sku,
+        qty: 1,
+        unit_price: Math.round((nextProd.price * 0.65) / 10) * 10,
+      },
+    ]);
+  }
+
+  function removeManualProduct(idx) {
+    if (manualItems.length <= 1 || manualHistory.length > 0) return;
+    setManualItems(manualItems.filter((_, i) => i !== idx));
+  }
+
+  function updateManualProduct(idx, patch) {
+    setManualItems(
+      manualItems.map((it, i) => {
+        if (i !== idx) return it;
+        const updated = { ...it, ...patch };
+        if (patch.sku) {
+          const p = products.find((x) => x.sku === patch.sku);
+          if (p) {
+            updated.qty = Math.min(updated.qty || 1, p.stock || 1);
+            updated.unit_price = Math.round((p.price * 0.65) / 10) * 10;
+          }
+        }
+        return updated;
+      })
+    );
+  }
+
+  const manualTotalBid = manualItems.reduce(
+    (sum, it) => sum + Number(it.qty || 0) * Number(it.unit_price || 0),
+    0
+  );
+
   async function sendManualTurn(msgType) {
     setLoading(true);
     setError("");
     try {
       const isFirst = manualHistory.length === 0;
-      const items = [{ sku: sku1, qty: Number(qty1), unit_price: Number(manualUnitBid) }];
+      const items = manualItems.map((it) => ({
+        sku: it.sku,
+        qty: Number(it.qty),
+        unit_price: Number(it.unit_price),
+      }));
       const nextMsg =
         msgType === "accept"
           ? { type: "accept", text: "Deal! I accept your last offer." }
@@ -234,7 +296,7 @@ export function NegotiationSimulator({
           : {
               type: isFirst ? "request" : "counter",
               items,
-              text: manualText || `I offer ₹${Number(manualUnitBid).toLocaleString("en-IN")} per unit.`,
+              text: manualText || `I offer ₹${manualTotalBid.toLocaleString("en-IN")} total for this order.`,
             };
 
       const nextHist = [...manualHistory, nextMsg];
@@ -446,44 +508,117 @@ export function NegotiationSimulator({
               </button>
             </div>
 
-            <label className="field-label" style={{ marginTop: 0 }}>Requested Product</label>
-            <select
-              className="select"
-              value={sku1}
-              disabled={manualHistory.length > 0}
-              onChange={(e) => setSku1(e.target.value)}
-            >
-              {products.map((p) => (
-                <option key={p.sku} value={p.sku}>
-                  {p.sku} · {p.name} (List ₹{p.price.toLocaleString("en-IN")})
-                </option>
-              ))}
-            </select>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.4rem" }}>
+              <label className="field-label" style={{ margin: 0 }}>
+                Requested Basket ({manualItems.length} {manualItems.length === 1 ? "SKU" : "SKUs"})
+              </label>
+              {manualHistory.length === 0 && manualItems.length < 3 && (
+                <button
+                  type="button"
+                  className="btn"
+                  style={{ padding: "0.2rem 0.5rem", fontSize: "0.72rem" }}
+                  onClick={addManualProduct}
+                >
+                  <Plus size={12} /> Add Product
+                </button>
+              )}
+            </div>
 
-            <div className="grid-equal-2" style={{ gap: "0.5rem", marginBottom: 0 }}>
-              <div>
-                <label className="field-label">
-                  Qty {manualHistory.length > 0 ? `(Max ${manualHistory[0]?.items?.[0]?.qty || prod1?.stock || 1} to reduce)` : `(Max ${prod1?.stock || 1})`}
-                </label>
-                <input
-                  type="number"
-                  className="input"
-                  min={1}
-                  max={prod1?.stock || 1}
-                  value={qty1}
-                  onChange={(e) => setQty1(Math.max(1, Math.min(prod1?.stock || 1, Number(e.target.value) || 1)))}
-                />
-              </div>
-              <div>
-                <label className="field-label">Your Unit Bid (₹)</label>
-                <input
-                  type="number"
-                  className="input"
-                  min={1}
-                  value={manualUnitBid}
-                  onChange={(e) => setManualUnitBid(Number(e.target.value) || 1)}
-                />
-              </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem" }}>
+              {manualItems.map((it, idx) => {
+                const prod = products.find((p) => p.sku === it.sku);
+                const initQty = manualHistory[0]?.items?.[idx]?.qty;
+                const maxQty = manualHistory.length > 0 ? (initQty || prod?.stock || 1) : (prod?.stock || 1);
+                const takenByOther = new Set(manualItems.filter((_, i) => i !== idx).map((x) => x.sku));
+                return (
+                  <div
+                    key={idx}
+                    style={{
+                      padding: "0.55rem",
+                      borderRadius: 8,
+                      border: "1px solid var(--border)",
+                      background: "var(--bg-elevated, rgba(255,255,255,0.02))",
+                    }}
+                  >
+                    <div style={{ display: "flex", gap: "0.4rem", alignItems: "center" }}>
+                      <select
+                        className="select"
+                        style={{ flex: 1 }}
+                        value={it.sku}
+                        disabled={manualHistory.length > 0}
+                        onChange={(e) => updateManualProduct(idx, { sku: e.target.value })}
+                      >
+                        {products
+                          .filter((p) => p.sku === it.sku || !takenByOther.has(p.sku))
+                          .map((p) => (
+                            <option key={p.sku} value={p.sku}>
+                              {p.sku} · {p.name} (List ₹{p.price.toLocaleString("en-IN")})
+                            </option>
+                          ))}
+                      </select>
+                      {manualHistory.length === 0 && manualItems.length > 1 && (
+                        <button
+                          type="button"
+                          className="btn btn-danger-soft"
+                          style={{ padding: "0.35rem 0.45rem" }}
+                          title="Remove product"
+                          onClick={() => removeManualProduct(idx)}
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="grid-equal-2" style={{ gap: "0.5rem", marginTop: "0.4rem", marginBottom: 0 }}>
+                      <div>
+                        <label className="field-label" style={{ marginTop: 0 }}>
+                          Qty (Max {maxQty})
+                        </label>
+                        <input
+                          type="number"
+                          className="input"
+                          min={1}
+                          max={maxQty}
+                          value={it.qty}
+                          onChange={(e) =>
+                            updateManualProduct(idx, {
+                              qty: Math.max(1, Math.min(maxQty, Number(e.target.value) || 1)),
+                            })
+                          }
+                        />
+                      </div>
+                      <div>
+                        <label className="field-label" style={{ marginTop: 0 }}>
+                          Unit Bid (₹)
+                        </label>
+                        <input
+                          type="number"
+                          className="input"
+                          min={1}
+                          value={it.unit_price}
+                          onChange={(e) =>
+                            updateManualProduct(idx, { unit_price: Math.max(1, Number(e.target.value) || 1) })
+                          }
+                        />
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div
+              className="mono"
+              style={{
+                marginTop: "0.55rem",
+                fontSize: "0.78rem",
+                color: "var(--text-muted)",
+                display: "flex",
+                justifyContent: "space-between",
+              }}
+            >
+              <span>Total Basket Bid:</span>
+              <b>₹{manualTotalBid.toLocaleString("en-IN")}</b>
             </div>
 
             <label className="field-label">Counterparty Message</label>

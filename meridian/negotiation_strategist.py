@@ -203,6 +203,8 @@ class NegotiationStrategist:
             target_total = max(econ.floor_total, min(econ.list_total, raw_target))
 
         # 3. Check if buyer's clean bid should be accepted immediately
+        # Smarter closing rule: compare immediate accept value vs expected value of waiting
+        # (explicitly factoring in the -0.25 deadlock penalty and stall/walk-away risk).
         if signal.clean_bid_items is not None and econ.buyer_bid_total is not None:
             bid_total = econ.buyer_bid_total
             accept_threshold = target_total
@@ -217,14 +219,25 @@ class NegotiationStrategist:
             elif r >= 6 and signal.concession_velocity <= 0.015:
                 accept_threshold = max(econ.floor_total, int(round(0.96 * target_total)))
 
-            if econ.buyer_bid_all_lines_valid and bid_total >= accept_threshold:
+            ev_accept = False
+            if r >= 7 and bid_total >= econ.floor_total and econ.potential_profit > 0:
+                accept_val = (bid_total - econ.cost_total) / econ.potential_profit
+                # Risk of buyer walking away or hitting round-10 deadlock rises with round & stalls
+                p_fail = min(0.85, 0.15 * max(0, r - 6) + 0.20 * max(0, state.stall_rounds - 1) + (0.10 if is_decelerating else 0.0))
+                expected_next = min(target_total, bid_total + max(0, last_step))
+                wait_gain_val = (expected_next - econ.cost_total) / econ.potential_profit
+                ev_wait = (1.0 - p_fail) * wait_gain_val - p_fail * 0.25
+                if accept_val >= ev_wait and (state.stall_rounds >= 2 or r >= self.max_rounds - 1):
+                    ev_accept = True
+
+            if econ.buyer_bid_all_lines_valid and (bid_total >= accept_threshold or ev_accept):
                 return ProposedAction(
                     action_type="accept",
                     target_total=bid_total,
-                    rationale=f"Clean buyer bid ₹{bid_total:,} meets round-{r} threshold ₹{accept_threshold:,}.",
+                    rationale=f"Clean buyer bid ₹{bid_total:,} accepted (threshold ₹{accept_threshold:,}, ev_accept={ev_accept}).",
                 )
 
-            if econ.buyer_bid_rebalanceable and bid_total >= accept_threshold:
+            if econ.buyer_bid_rebalanceable and (bid_total >= accept_threshold or ev_accept):
                 prices = self.engine.allocate_basket_prices(econ.sellable_lines, bid_total)
                 items = self.engine.build_offer_items(econ.sellable_lines, prices)
                 return ProposedAction(

@@ -88,4 +88,34 @@ def test_out_of_stock_only_request_walks_away_truthfully():
     ctx.add_text(msg["text"])
     out = seller.respond(msg)
     assert out["type"] == "walk_away"
+    # Same-category in-stock substitute is mentioned truthfully without uncontextualized price numbers
+    assert "in stock" in out["text"].lower()
+    assert check_text(out["text"], ctx.as_dict()) == []
+
+
+def test_mixed_instock_and_oos_basket_mentions_substitute_truthfully():
+    store = load_store()
+    policy = load_policy()
+    seller = Seller(store, policy, mode="deterministic")
+    seller.start("oos-mix-001")
+
+    in_sku = next(s for s, r in store.items() if r["stock"] >= 3)
+    oos_sku = next(s for s, r in store.items() if r["stock"] == 0)
+    msg = {
+        "type": "request",
+        "round": 1,
+        "items": [
+            {"sku": in_sku, "qty": 1, "unit_price": int(store[in_sku]["price"] * 0.7)},
+            {"sku": oos_sku, "qty": 1, "unit_price": 500},
+        ],
+        "text": "I want both items.",
+    }
+    ctx = Context(store, policy)
+    ctx.add_items(msg["items"])
+    ctx.add_text(msg["text"])
+    out = seller.respond(msg)
+    assert out["type"] == "offer"
+    assert [it["sku"] for it in out["items"]] == [in_sku]  # only requested in-stock SKU in items
+    assert check_items(out["items"], store, policy) == []
+    ctx.add_items(out["items"])
     assert check_text(out["text"], ctx.as_dict()) == []

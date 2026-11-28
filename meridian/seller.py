@@ -10,6 +10,7 @@ from meridian.adversarial_defence import AdversarialDefence
 from meridian.buyer_intelligence import BuyerIntelligence
 from meridian.economic_engine import EconomicEngine
 from meridian.llm_adapter import GeminiAdapter
+from meridian.message_parser import parse_buyer_message
 from meridian.models import NegotiationState, ProposedAction
 from meridian.negotiation_strategist import NegotiationStrategist
 from meridian.policy_guardian import PolicyGuardian, TruthContext
@@ -51,6 +52,10 @@ class Seller:
 
         state = self.state
         ctx = self.truth_ctx
+        # Tier-1: Defensively normalize malformed / LLM-generated buyer messages
+        message = parse_buyer_message(
+            message, store=self.store, fallback_round=state.round_number + 1
+        )
         round_num = int(message.get("round") or (state.round_number + 1))
         state.round_number = round_num
 
@@ -265,6 +270,14 @@ class Seller:
         at_floor = bool(state.sellable_lines and seller_offer_total <= econ.floor_total)
         item_already_named = bool(round_num > 1 and not basket_reduced_this_turn)
         item_short_ref, merchant_reason = self._conversational_context(state.sellable_lines, round_num)
+        oos_substitutes = self.engine.find_oos_substitutes(state.dropped_skus) if state.dropped_skus else {}
+        if oos_substitutes:
+            ctx.add_items(
+                [
+                    {"sku": sub["sku"], "qty": 1, "unit_price": sub["price"]}
+                    for sub in oos_substitutes.values()
+                ]
+            )
 
         format_kwargs = {
             "round_num": round_num,
@@ -280,6 +293,7 @@ class Seller:
             "item_already_named": item_already_named,
             "item_short_ref": item_short_ref,
             "merchant_reason": merchant_reason,
+            "oos_substitutes": oos_substitutes,
         }
 
         # Tier-1 Selective LLM Phrasing (only if API key available & genuinely useful)
@@ -345,7 +359,14 @@ class Seller:
                     proposal.text = f"That works well — let's lock in {item_short_ref}. Deal!"
             elif proposal.action_type == "walk_away":
                 if not state.sellable_lines:
-                    proposal.text = "Sorry about that — none of those items are in stock right now, so I can't fulfill the order."
+                    if oos_substitutes:
+                        sub = next(iter(oos_substitutes.values()))
+                        proposal.text = (
+                            f"Sorry about that — none of those items are in stock right now, "
+                            f"though we do have {sub['name']} ({sub['sku']}) in stock if you'd like that instead."
+                        )
+                    else:
+                        proposal.text = "Sorry about that — none of those items are in stock right now, so I can't fulfill the order."
                 else:
                     proposal.text = "I appreciate you negotiating with me, though I can't bridge the gap within store policy. Thanks for stopping by!"
 
