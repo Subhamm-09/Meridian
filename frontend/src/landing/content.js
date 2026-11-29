@@ -9,7 +9,7 @@ export const HERO_CONTENT = {
   wordmark: "MERIDIAN",
   navGuardrails: "GUARDRAILS",
   navHowItWorks: "HOW IT WORKS",
-  ctaLabel: "OPEN COMMAND CENTRE ↗",
+  ctaLabel: "GET STARTED ↗",
   eyebrowLeft: ["AUTONOMOUS SELLING", "BOUND BY POLICY"],
   scrollLabel: "SCROLL DOWN",
   headlineLines: ["MERIDIAN"],
