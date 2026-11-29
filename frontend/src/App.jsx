@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { api } from "./api";
-import { Sidebar } from "./components/TerminalUI";
+import { ErrorBanner, LoadingSkeleton } from "./components/DesignSystem";
+import { TopNavBar } from "./components/TerminalUI";
 import { AdversarialLab } from "./pages/AdversarialLab";
 import { BenchmarkLab } from "./pages/BenchmarkLab";
 import { CommandCentre } from "./pages/CommandCentre";
@@ -18,13 +19,16 @@ export default function App() {
   const [health, setHealth] = useState(null);
   const [overview, setOverview] = useState(null);
   const [storeData, setStoreData] = useState(null);
+  const [loadingInit, setLoadingInit] = useState(true);
   const [apiError, setApiError] = useState("");
 
   const [activeLogs, setActiveLogs] = useState([]);
   const [activeEvents, setActiveEvents] = useState([]);
   const [replayTargetId, setReplayTargetId] = useState("");
 
-  useEffect(() => {
+  const loadBootstrap = useCallback(() => {
+    setLoadingInit(true);
+    setApiError("");
     Promise.all([api.health(), api.overview(), api.store()])
       .then(([h, o, s]) => {
         setHealth(h);
@@ -35,8 +39,13 @@ export default function App() {
         setApiError(
           `Backend Service API unavailable (${err.message}). Start it with: uvicorn api.server:app --port 8000`
         );
-      });
+      })
+      .finally(() => setLoadingInit(false));
   }, []);
+
+  useEffect(() => {
+    loadBootstrap();
+  }, [loadBootstrap]);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "auto" });
@@ -66,36 +75,37 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      <Sidebar
-        activePage={activePage}
-        onNavigate={setActivePage}
-        health={health}
-        kpis={overview?.kpis}
-      />
+      <TopNavBar activePage={activePage} onNavigate={setActivePage} health={health} />
 
       <div className="main-area">
         <main className="page-content">
           {apiError && (
-            <div className="card tone-red" style={{ marginBottom: "1rem" }}>
-              <b>API Connection Error:</b> {apiError}
+            <div style={{ marginBottom: 20 }}>
+              <ErrorBanner message={apiError} onRetry={loadBootstrap} />
             </div>
           )}
 
-          {activePage === "command" && (
-            <CommandCentre overview={overview} onOpenReplay={handleOpenReplay} />
+          {loadingInit && !overview && !apiError ? (
+            <LoadingSkeleton rows={4} />
+          ) : (
+            <>
+              {activePage === "command" && (
+                <CommandCentre overview={overview} onOpenReplay={handleOpenReplay} />
+              )}
+              {activePage === "simulator" && (
+                <NegotiationSimulator
+                  storeData={storeData}
+                  replayIds={overview?.replay_ids || []}
+                  initialReplayId={replayTargetId}
+                  activeLogs={activeLogs}
+                  activeEvents={activeEvents}
+                  onSessionUpdate={handleSessionUpdate}
+                />
+              )}
+              {activePage === "adversarial" && <AdversarialLab storeData={storeData} />}
+              {activePage === "benchmarks" && <BenchmarkLab />}
+            </>
           )}
-          {activePage === "simulator" && (
-            <NegotiationSimulator
-              storeData={storeData}
-              replayIds={overview?.replay_ids || []}
-              initialReplayId={replayTargetId}
-              activeLogs={activeLogs}
-              activeEvents={activeEvents}
-              onSessionUpdate={handleSessionUpdate}
-            />
-          )}
-          {activePage === "adversarial" && <AdversarialLab storeData={storeData} />}
-          {activePage === "benchmarks" && <BenchmarkLab />}
         </main>
       </div>
     </div>
