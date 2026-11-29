@@ -3,10 +3,54 @@ import { Menu, X } from "lucide-react";
 import { DimNumber, Tag } from "./DesignSystem";
 
 const NAV_ITEMS = [
-  { id: "command", keycap: "1", label: "Campaign Overview" },
-  { id: "simulator", keycap: "2", label: "Deal Room" },
-  { id: "adversarial", keycap: "3", label: "Threat Lab" },
-  { id: "benchmarks", keycap: "4", label: "Benchmarks" },
+  {
+    id: "command",
+    keycap: "1",
+    label: "Campaign Overview",
+    eyebrow: "VIEW 01 · CAMPAIGN LEDGER",
+    about: "210-negotiation starter-kit telemetry and deal replay.",
+    holds: [
+      "Dev score hero & rolling quality",
+      "Cumulative profit & outcome bar",
+      "Searchable 210-row replay ledger",
+    ],
+  },
+  {
+    id: "simulator",
+    keycap: "2",
+    label: "Deal Room",
+    eyebrow: "VIEW 02 · LIVE & REPLAY",
+    about: "Interactive negotiation workspace across four modes.",
+    holds: [
+      "Automated scripted & agentic runs",
+      "Live Counterparty Portal & text-only NL",
+      "Round scrubber & 5-stage Pipeline Audit",
+    ],
+  },
+  {
+    id: "adversarial",
+    keycap: "3",
+    label: "Threat Lab",
+    eyebrow: "VIEW 03 · RED-TEAM FIREWALL",
+    about: "Adversarial testing against prompt and pricing attacks.",
+    holds: [
+      "One-click & batch attack sweeps",
+      "Inbound vs. outbound firewall blocks",
+      "Protected red-line caliper & triage log",
+    ],
+  },
+  {
+    id: "benchmarks",
+    keycap: "4",
+    label: "Benchmarks",
+    eyebrow: "VIEW 04 · VERIFICATION",
+    about: "Reproducible scoring, stability, and fairness audits.",
+    holds: [
+      "MERIDIAN vs. Baseline profile bars",
+      "630-run multi-seed & ₹0 fairness",
+      "500-run red-team & cost telemetry",
+    ],
+  },
 ];
 
 export function RingMark() {
@@ -20,6 +64,7 @@ export function RingMark() {
 
 export function TopNavBar({ activePage, onNavigate, health }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [hoveredNav, setHoveredNav] = useState(null);
 
   return (
     <header className="topbar">
@@ -32,14 +77,38 @@ export function TopNavBar({ activePage, onNavigate, health }) {
 
           <nav className="topnav" aria-label="Primary navigation">
             {NAV_ITEMS.map((item) => (
-              <button
+              <div
                 key={item.id}
-                type="button"
-                className={`topnav-item ${activePage === item.id ? "active" : ""}`}
-                onClick={() => onNavigate(item.id)}
+                className="topnav-wrap"
+                onMouseEnter={() => setHoveredNav(item.id)}
+                onMouseLeave={() => setHoveredNav((cur) => (cur === item.id ? null : cur))}
               >
-                <span>{item.label}</span>
-              </button>
+                <button
+                  type="button"
+                  className={`topnav-item ${activePage === item.id ? "active" : ""}`}
+                  onClick={() => {
+                    onNavigate(item.id);
+                    setHoveredNav(null);
+                  }}
+                  onFocus={() => setHoveredNav(item.id)}
+                  onBlur={() => setHoveredNav((cur) => (cur === item.id ? null : cur))}
+                >
+                  <span>{item.label}</span>
+                </button>
+
+                {hoveredNav === item.id && (
+                  <div className="nav-popover" role="tooltip">
+                    <div className="eyebrow">{item.eyebrow}</div>
+                    <div className="nav-popover-title">{item.label}</div>
+                    <p className="nav-popover-about">{item.about}</p>
+                    <ul className="nav-popover-list">
+                      {item.holds.map((line) => (
+                        <li key={line}>{line}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
             ))}
           </nav>
         </div>
