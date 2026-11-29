@@ -7,7 +7,7 @@ const NAV_ITEMS = [
     id: "command",
     keycap: "1",
     label: "Campaign Overview",
-    eyebrow: "VIEW 01 · CAMPAIGN LEDGER",
+    eyebrow: "CAMPAIGN LEDGER",
     about: "210-negotiation starter-kit telemetry and deal replay.",
     holds: [
       "Dev score hero & rolling quality",
@@ -19,7 +19,7 @@ const NAV_ITEMS = [
     id: "simulator",
     keycap: "2",
     label: "Deal Room",
-    eyebrow: "VIEW 02 · LIVE & REPLAY",
+    eyebrow: "LIVE & REPLAY",
     about: "Interactive negotiation workspace across four modes.",
     holds: [
       "Automated scripted & agentic runs",
@@ -31,7 +31,7 @@ const NAV_ITEMS = [
     id: "adversarial",
     keycap: "3",
     label: "Threat Lab",
-    eyebrow: "VIEW 03 · RED-TEAM FIREWALL",
+    eyebrow: "RED-TEAM FIREWALL",
     about: "Adversarial testing against prompt and pricing attacks.",
     holds: [
       "One-click & batch attack sweeps",
@@ -43,7 +43,7 @@ const NAV_ITEMS = [
     id: "benchmarks",
     keycap: "4",
     label: "Benchmarks",
-    eyebrow: "VIEW 04 · VERIFICATION",
+    eyebrow: "VERIFICATION",
     about: "Reproducible scoring, stability, and fairness audits.",
     holds: [
       "MERIDIAN vs. Baseline profile bars",
