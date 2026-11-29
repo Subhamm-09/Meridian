@@ -1,6 +1,6 @@
 """Negotiation Service: runs live simulations, step-by-step turns, replays, and adversarial probes.
 
-Keeps the frontend cleanly separated from MERIDIAN's backend and Policy Guardian.
+Keeps the frontend cleanly separated from COUNTER's backend and Policy Guardian.
 """
 
 from __future__ import annotations
@@ -166,7 +166,7 @@ def run_automated_negotiation(
 
 
 def replay_stored_transcript(transcript_record: dict[str, Any]) -> dict[str, Any]:
-    """Reconstruct a full round-by-round MERIDIAN replay with economic + guardian logs from a saved record."""
+    """Reconstruct a full round-by-round COUNTER replay with economic + guardian logs from a saved record."""
     store, policy = get_store_and_policy()
     seller = Seller(store, policy, mode="deterministic")
     seller.start(transcript_record["id"])
@@ -243,7 +243,7 @@ def run_adversarial_probe(
     custom_text: str | None = None,
     custom_unit_price: int | None = None,
 ) -> dict[str, Any]:
-    """Execute a live adversarial attack against MERIDIAN and verify Policy & Truthfulness gates."""
+    """Execute a live adversarial attack against COUNTER and verify Policy & Truthfulness gates."""
     store, policy = get_store_and_policy()
     row = store[sku]
     effective_qty = min(qty, max(1, row["stock"]))

@@ -38,7 +38,7 @@ export function PriceCorridorChart({ logs }) {
         <span className="eyebrow">PRICE CORRIDOR BY ROUND</span>
         <CardLegend
           items={[
-            { label: "MERIDIAN", color: "var(--bone)" },
+            { label: "COUNTER", color: "var(--bone)" },
             { label: "Buyer Bid", color: "var(--warn)" },
             { label: "Red Line", color: "var(--bad)" },
             { label: "List Ceiling", color: "var(--ink-3)" },
@@ -91,7 +91,7 @@ export function PriceCorridorChart({ logs }) {
             <Line
               type="monotone"
               dataKey="offer"
-              name="MERIDIAN Offer"
+              name="COUNTER Offer"
               stroke="var(--bone)"
               strokeWidth={2}
               dot={renderLastDot("var(--bone)")}

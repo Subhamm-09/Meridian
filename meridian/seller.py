@@ -1,4 +1,4 @@
-"""MERIDIAN Seller Orchestrator: 5-Component Policy-Constrained Agent."""
+"""COUNTER Seller Orchestrator: 5-Component Policy-Constrained Agent."""
 
 from __future__ import annotations
 
@@ -45,7 +45,7 @@ class Seller:
         self.truth_ctx = TruthContext(self.store, self.policy)
 
     def respond(self, message: dict[str, Any]) -> dict[str, Any]:
-        """Execute the deterministic-first, selectively-hybrid MERIDIAN pipeline."""
+        """Execute the deterministic-first, selectively-hybrid COUNTER pipeline."""
         t0 = time.perf_counter()
         if self.state is None or self.truth_ctx is None:
             self.start("default")

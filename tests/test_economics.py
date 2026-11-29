@@ -1,4 +1,4 @@
-"""Unit tests for MERIDIAN EconomicEngine: floors, margins, and bundle allocation."""
+"""Unit tests for COUNTER EconomicEngine: floors, margins, and bundle allocation."""
 
 import math
 import sys

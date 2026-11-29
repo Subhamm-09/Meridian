@@ -1,4 +1,4 @@
-"""Negotiation Strategist for MERIDIAN.
+"""Negotiation Strategist for COUNTER.
 
 Combines online concession scheduling, expected-deal-value pricing,
 monotonic counteroffers, bundle rebalancing, and zero-deadlock exit logic.

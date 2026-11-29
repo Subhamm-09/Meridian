@@ -1,4 +1,4 @@
-"""Integration tests for the MERIDIAN Command Centre Starlette API."""
+"""Integration tests for the COUNTER Command Centre Starlette API."""
 
 import sys
 from pathlib import Path

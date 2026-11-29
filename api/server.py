@@ -1,4 +1,4 @@
-"""MERIDIAN Command Centre Application Service API (Starlette + Uvicorn).
+"""COUNTER Command Centre Application Service API (Starlette + Uvicorn).
 
 Separates the React/Vite Command Centre from the competition Seller backend
 so the frontend never bypasses PolicyGuardian or TruthfulnessGuardian.

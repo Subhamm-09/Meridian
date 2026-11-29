@@ -1,4 +1,4 @@
-"""Typed state, telemetry, and decision schemas for MERIDIAN."""
+"""Typed state, telemetry, and decision schemas for COUNTER."""
 
 from __future__ import annotations
 

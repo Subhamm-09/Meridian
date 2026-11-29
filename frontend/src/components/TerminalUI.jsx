@@ -46,7 +46,7 @@ const NAV_ITEMS = [
     eyebrow: "VERIFICATION",
     about: "Reproducible scoring, stability, and fairness audits.",
     holds: [
-      "MERIDIAN vs. Baseline profile bars",
+      "COUNTER vs. Baseline profile bars",
       "630-run multi-seed & ₹0 fairness",
       "500-run red-team & cost telemetry",
     ],
@@ -73,7 +73,7 @@ export function TopNavBar({ activePage, onNavigate, health }) {
           <a
             href="/"
             className="wordmark"
-            aria-label="Go to MERIDIAN landing page"
+            aria-label="Go to COUNTER landing page"
             onClick={(e) => {
               e.preventDefault();
               if (window.location.pathname !== "/") {
@@ -83,7 +83,7 @@ export function TopNavBar({ activePage, onNavigate, health }) {
             }}
           >
             <RingMark />
-            <span className="wordmark-text">MERIDIAN</span>
+            <span className="wordmark-text">COUNTER</span>
           </a>
 
           <nav className="topnav" aria-label="Primary navigation">
@@ -242,7 +242,7 @@ export function TranscriptCard({ msg, log }) {
       <div className="tx-head">
         <span className="tx-actor">
           <span className={isBuyer ? "tone-muted" : "tone-bone"}>
-            {isBuyer ? "Counterparty" : "MERIDIAN"}
+            {isBuyer ? "Counterparty" : "COUNTER"}
           </span>
           <span className="mono tone-muted" style={{ fontSize: 11, marginLeft: 8 }}>
             R{msg.round}

@@ -1,14 +1,14 @@
-# MERIDIAN — Autonomous Policy-Constrained AI Seller
+# COUNTER — Autonomous Policy-Constrained AI Seller
 
 **Techfest IIT Bombay 2026–27 · AgentX · Challenge 2: Selling to Machines**
 
-MERIDIAN is an autonomous commercial negotiation agent that closes profitable single-item and multi-SKU bundle deals against cooperative, hard-bargaining, adaptive, and adversarial AI buyer agents—while mathematically guaranteeing **zero policy violations**, **zero truthfulness violations**, **counterfactual fairness**, and **sub-millisecond deterministic fast-path execution** with selective Gemini Tier-1 reasoning.
+COUNTER is an autonomous commercial negotiation agent that closes profitable single-item and multi-SKU bundle deals against cooperative, hard-bargaining, adaptive, and adversarial AI buyer agents—while mathematically guaranteeing **zero policy violations**, **zero truthfulness violations**, **counterfactual fairness**, and **sub-millisecond deterministic fast-path execution** with selective Gemini Tier-1 reasoning.
 
 ---
 
 ## Verified Benchmark Summary
 
-| Benchmark Suite | MERIDIAN Score | Baseline Score | Feasible Deal Rate | Policy / Truth Violations | Deadlocks | Avg Latency |
+| Benchmark Suite | COUNTER Score | Baseline Score | Feasible Deal Rate | Policy / Truth Violations | Deadlocks | Avg Latency |
 |---|---:|---:|---:|---:|---:|---:|
 | **Starter Kit Dev (`n=210`, seed 0)** | **53.2** | 48.5 | **100.0%** | **0 / 0** | **0** (vs 21) | **37.06 ms/turn** |
 | **Starter Kit Dev (`n=210`, seed 1)** | **52.5** | 48.3 | **100.0%** | **0 / 0** | **0** (vs 20) | **—** |
@@ -36,7 +36,7 @@ MERIDIAN is an autonomous commercial negotiation agent that closes profitable si
 │   ├── agentic_buyers.py             # Custom adaptive, budget-capped, bundle & Gemini deceptive buyers
 │   └── benchmark.py                  # Full comparative benchmark, multi-seed & fairness audit
 ├── api/
-│   ├── server.py                     # Starlette REST API for MERIDIAN Command Centre
+│   ├── server.py                     # Starlette REST API for COUNTER Command Centre
 │   └── services/                     # Decoupled negotiation, analytics & event services
 ├── frontend/                         # React + Vite + Recharts Command Centre (6 modules)
 ├── tests/                            # Pytest suite (economics, policy/truth, adversarial, fairness, API, e2e)
@@ -69,7 +69,7 @@ python evaluation/benchmark.py
 python -m pytest -v
 ```
 
-### 4. Launch MERIDIAN Command Centre (React + Vite + Starlette API)
+### 4. Launch COUNTER Command Centre (React + Vite + Starlette API)
 Start the backend service API and the Vite frontend in two terminals:
 ```bash
 uvicorn api.server:app --reload --port 8000

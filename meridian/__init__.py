@@ -1,4 +1,4 @@
-"""MERIDIAN: Policy-constrained autonomous AI seller for AgentX Challenge 2."""
+"""COUNTER: Policy-constrained autonomous AI seller for AgentX Challenge 2."""
 
 from meridian.seller import Seller
 

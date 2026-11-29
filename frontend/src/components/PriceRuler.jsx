@@ -2,7 +2,7 @@ import React from "react";
 
 /**
  * Contract Space Bar:
- * Horizontal track with labeled markers (Cost, Red Line, Buyer, MERIDIAN Offer, List).
+ * Horizontal track with labeled markers (Cost, Red Line, Buyer, COUNTER Offer, List).
  * Collision handling: labels closer than 90px in SVG x-space are staggered vertically
  * (above / below) with a 1px leader line so text never overlaps at any viewport.
  */
@@ -12,7 +12,7 @@ export function PriceRuler({ cost = 0, floor = 0, buyerBid = null, sellerOffer =
       <div className="state-box" style={{ borderColor: "var(--warn)", color: "var(--warn)" }}>
         <div className="eyebrow" style={{ color: "var(--warn)" }}>NO SELLABLE CONTRACT SPACE</div>
         <div style={{ fontSize: 13, marginTop: 4 }}>
-          Requested SKU(s) are out of stock (stock = 0). MERIDIAN enforces an immediate policy walk-away.
+          Requested SKU(s) are out of stock (stock = 0). COUNTER enforces an immediate policy walk-away.
         </div>
       </div>
     );
@@ -41,7 +41,7 @@ export function PriceRuler({ cost = 0, floor = 0, buyerBid = null, sellerOffer =
       ? [{ key: "bid", x: bidX, label: `Buyer ₹${buyerBid.toLocaleString("en-IN")}`, color: "var(--ink-2)", shape: "diamond", prefer: "below" }]
       : []),
     ...(offerX !== null
-      ? [{ key: "offer", x: offerX, label: `MERIDIAN ₹${sellerOffer.toLocaleString("en-IN")}`, color: "var(--bone)", shape: "circle", prefer: "above" }]
+      ? [{ key: "offer", x: offerX, label: `COUNTER ₹${sellerOffer.toLocaleString("en-IN")}`, color: "var(--bone)", shape: "circle", prefer: "above" }]
       : []),
     { key: "list", x: listX, label: `List ₹${list.toLocaleString("en-IN")}`, color: "var(--ink-2)", shape: "tick", prefer: "below" },
   ].sort((a, b) => a.x - b.x);
@@ -82,7 +82,7 @@ export function PriceRuler({ cost = 0, floor = 0, buyerBid = null, sellerOffer =
         viewBox={`0 0 ${width} 118`}
         className="contract-bar-svg"
         role="img"
-        aria-label="Contract space bar showing cost, policy red line, buyer bid, MERIDIAN offer, and list price"
+        aria-label="Contract space bar showing cost, policy red line, buyer bid, COUNTER offer, and list price"
       >
         <line x1={padX} y1={trackY} x2={width - padX} y2={trackY} stroke="var(--s3)" strokeWidth="4" />
         <line x1={costX} y1={trackY} x2={floorX} y2={trackY} stroke="var(--bad)" strokeOpacity="0.45" strokeWidth="4" />

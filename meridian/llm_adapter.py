@@ -1,4 +1,4 @@
-"""Tier-1 Selective Gemini LLM Adapter for MERIDIAN.
+"""Tier-1 Selective Gemini LLM Adapter for COUNTER.
 
 Activated ONLY when GEMINI_API_KEY is present, MERIDIAN_MODE != 'deterministic',
 and the turn genuinely benefits from NL semantic parsing or phrasing (e.g.,

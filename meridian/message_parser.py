@@ -1,4 +1,4 @@
-"""Tolerant buyer message parser for MERIDIAN.
+"""Tolerant buyer message parser for COUNTER.
 
 LLM buyers won't follow the harness JSON format perfectly. This module
 defensively normalises inbound buyer messages so the seller pipeline never

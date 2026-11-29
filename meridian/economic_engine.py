@@ -1,4 +1,4 @@
-"""Deterministic Economic Intelligence Engine for MERIDIAN.
+"""Deterministic Economic Intelligence Engine for COUNTER.
 
 All price floors, gross margins, basket profits, and multi-SKU price allocations
 are computed exclusively here in exact integer/decimal Python arithmetic.

@@ -1,4 +1,4 @@
-# MERIDIAN Command Centre — demo / API server dependencies
+# COUNTER Command Centre — demo / API server dependencies
 # Install in addition to requirements.txt:
 #   pip install -r requirements.txt -r requirements-demo.txt
 

@@ -1,6 +1,6 @@
-"""Cost & Latency Report Generator for MERIDIAN.
+"""Cost & Latency Report Generator for COUNTER.
 
-Benchmarks MERIDIAN in:
+Benchmarks COUNTER in:
   1. Deterministic-only mode (mode="deterministic", pure Python stdlib fast-path)
   2. Hybrid LLM mode (mode="hybrid" — live Gemini telemetry if GEMINI_API_KEY
      is set with quota, or realistic simulated Gemini latency/token telemetry
@@ -174,7 +174,7 @@ def main() -> None:
     out_path = out_dir / "cost_latency_report.json"
     out_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
 
-    print("\n=== MERIDIAN Cost & Latency Report ===")
+    print("\n=== COUNTER Cost & Latency Report ===")
     print(f"  Deterministic : avg={det['avg_turn_ms']:.3f} ms/turn (p95={det['p95_turn_ms']:.3f} ms), "
           f"avg_neg={det['avg_neg_ms']:.3f} ms, cost=₹0.00 / 1,000 negs")
     print(f"  Hybrid ({hyb['telemetry_source']}): avg={hyb['avg_turn_ms']:.3f} ms/turn "

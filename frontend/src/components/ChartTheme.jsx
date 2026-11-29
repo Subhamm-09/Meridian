@@ -2,7 +2,7 @@ import React from "react";
 
 export const CHART_SERIES = {
   meridian: "var(--bone)",
-  baseline: "url(#meridianHatch)",
+  baseline: "url(#counterHatch)",
   third: "var(--warn)",
   fourth: "var(--ok)",
   redLine: "var(--bad)",
@@ -34,7 +34,7 @@ export function HatchedPatternDef() {
   return (
     <defs>
       <pattern
-        id="meridianHatch"
+        id="counterHatch"
         width="6"
         height="6"
         patternUnits="userSpaceOnUse"
@@ -69,7 +69,7 @@ export function InstrumentTooltip({ active, payload, label, valueFormatter }) {
               className="swatch-sq"
               style={{
                 background:
-                  entry.color === "url(#meridianHatch)" ? "#6E6C63" : entry.color || "var(--bone)",
+                  entry.color === "url(#counterHatch)" ? "#6E6C63" : entry.color || "var(--bone)",
               }}
             />
             {entry.name}

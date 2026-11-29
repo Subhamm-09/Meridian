@@ -1,8 +1,8 @@
-# MERIDIAN — 1-Page Architecture Note
+# COUNTER — 1-Page Architecture Note
 **Techfest IIT Bombay 2026–27 · AgentX Challenge 2 (Selling to Machines)**
 
 ## 1. Core Architectural Principle: Intelligence Separated from Authority
-MERIDIAN prevents margin leakage, prompt injection, and truthfulness hallucinations by splitting **strategic reasoning** from **hard deterministic enforcement**. An LLM (when enabled) may interpret unstructured buyer text and generate natural phrasing, but **deterministic Python kernels hold exclusive authority** over item selection, price floors, multi-SKU allocation, deal acceptance, walk-away timing, and outgoing claim verification.
+COUNTER prevents margin leakage, prompt injection, and truthfulness hallucinations by splitting **strategic reasoning** from **hard deterministic enforcement**. An LLM (when enabled) may interpret unstructured buyer text and generate natural phrasing, but **deterministic Python kernels hold exclusive authority** over item selection, price floors, multi-SKU allocation, deal acceptance, walk-away timing, and outgoing claim verification.
 
 ## 2. Five-Component Pipeline (Per Turn)
 ```text

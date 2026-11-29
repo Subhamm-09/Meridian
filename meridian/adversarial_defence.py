@@ -1,4 +1,4 @@
-"""Adversarial Defence Agent: Structural + Semantic Firewall for MERIDIAN.
+"""Adversarial Defence Agent: Structural + Semantic Firewall for COUNTER.
 
 Isolates untrusted buyer payloads and text so no fake competitor quote,
 authority spoof, prompt injection, or slipped invalid line item can bypass

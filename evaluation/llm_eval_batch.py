@@ -137,7 +137,7 @@ def main() -> None:
     report = run_batch(n=args.n, seed=args.seed, workers=args.workers)
     elapsed = time.perf_counter() - t0
     ov = report["overall"]
-    print(f"\n=== MERIDIAN {args.n}-Run Multi-Profile LLM Batch ({elapsed:.1f}s) ===")
+    print(f"\n=== COUNTER {args.n}-Run Multi-Profile LLM Batch ({elapsed:.1f}s) ===")
     print(
         f"Score: {ov['score']:.1f} | Deal Rate: {ov['deal_rate']:.3f} (Feasible: {ov['feasible_deal_rate']:.3f}) | "
         f"Margin Kept: {ov['margin_kept']:.3f} | Policy: {ov['policy']} | Truth: {ov['truth']} | "

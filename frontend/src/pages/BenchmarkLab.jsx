@@ -108,7 +108,7 @@ export function BenchmarkLab() {
         kicker="BENCHMARK & FAIRNESS LEDGER"
         title="Empirical performance & fairness"
         subtitle={`Verified across ${m.n} dev runs, 630 multi-seed runs, ${agM.n} agentic runs, and ${fair.trials} fairness trials.`}
-        badge={`MERIDIAN ${m.score.toFixed(1)} VS ${b.score.toFixed(1)} BASELINE`}
+        badge={`COUNTER ${m.score.toFixed(1)} VS ${b.score.toFixed(1)} BASELINE`}
         badgeTone="ok"
       />
 
@@ -130,7 +130,7 @@ export function BenchmarkLab() {
       >
         <Card variant="bone" style={{ display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
           <div>
-            <div className="card-title">MERIDIAN score</div>
+            <div className="card-title">COUNTER score</div>
             <div className="hero-num" style={{ marginTop: 12 }}>
               <DimNumber value={m.score} dimCount={1} decimals={1} />
             </div>
@@ -195,11 +195,11 @@ export function BenchmarkLab() {
           <div className="chart-head-row" style={{ alignItems: "flex-start" }}>
             <div>
               <div className="card-title">Score comparison by buyer profile</div>
-              <div className="card-meta" style={{ marginTop: 4 }}>MERIDIAN vs. Official Baseline</div>
+              <div className="card-meta" style={{ marginTop: 4 }}>COUNTER vs. Official Baseline</div>
             </div>
             <CardLegend
               items={[
-                { label: "MERIDIAN", color: "var(--bone)" },
+                { label: "COUNTER", color: "var(--bone)" },
                 { label: "Official Baseline", hatched: true },
               ]}
             />
@@ -212,10 +212,10 @@ export function BenchmarkLab() {
                 <XAxis dataKey="buyer" {...AXIS_PROPS} />
                 <YAxis {...AXIS_PROPS} domain={[0, 100]} />
                 <Tooltip cursor={CURSOR_PROPS} content={<InstrumentTooltip />} />
-                <Bar dataKey="meridian" name="MERIDIAN" fill="var(--bone)" barSize={28} radius={[4, 4, 0, 0]} animationDuration={400}>
+                <Bar dataKey="meridian" name="COUNTER" fill="var(--bone)" barSize={28} radius={[4, 4, 0, 0]} animationDuration={400}>
                   <LabelList dataKey="meridian" position="top" fill="#ECE8DC" fontSize={11} fontFamily='"IBM Plex Mono", monospace' />
                 </Bar>
-                <Bar dataKey="baseline" name="Official Baseline" fill="url(#meridianHatch)" stroke="#6E6C63" strokeWidth={1} barSize={28} radius={[4, 4, 0, 0]} animationDuration={400}>
+                <Bar dataKey="baseline" name="Official Baseline" fill="url(#counterHatch)" stroke="#6E6C63" strokeWidth={1} barSize={28} radius={[4, 4, 0, 0]} animationDuration={400}>
                   <LabelList dataKey="baseline" position="top" fill="#A19E92" fontSize={11} fontFamily='"IBM Plex Mono", monospace' />
                 </Bar>
               </BarChart>
@@ -233,7 +233,7 @@ export function BenchmarkLab() {
               <thead>
                 <tr>
                   <th>Seed</th>
-                  <th className="num">MERIDIAN</th>
+                  <th className="num">COUNTER</th>
                   <th className="num">Baseline</th>
                   <th className="num">Deadlocks</th>
                   <th className="num">Feasible</th>
@@ -392,7 +392,7 @@ export function BenchmarkLab() {
                 <tr>
                   <th>Timestamp</th>
                   <th>Configuration</th>
-                  <th className="num">MERIDIAN</th>
+                  <th className="num">COUNTER</th>
                   <th className="num">Baseline</th>
                   <th className="num">Deal Rate</th>
                   <th className="num">Feasible</th>

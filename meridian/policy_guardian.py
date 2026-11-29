@@ -1,4 +1,4 @@
-"""Deterministic Policy Guardian & Truthfulness Guardian for MERIDIAN.
+"""Deterministic Policy Guardian & Truthfulness Guardian for COUNTER.
 
 This module is the final non-bypassable authority before any message leaves Seller.
 It mirrors and extends every policy and text truthfulness rule enforced by harness.py.

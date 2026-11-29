@@ -53,7 +53,7 @@ function TradeOffMatrix({ listTotal, floorTotal, costTotal, buyerBid, sellerOffe
             <tr>
               <th>Deal Term</th>
               <th className="num">Buyer Bid</th>
-              <th className="num">MERIDIAN Offer</th>
+              <th className="num">COUNTER Offer</th>
               <th className="num">Red Line</th>
             </tr>
           </thead>
@@ -998,7 +998,7 @@ export function NegotiationSimulator({
               <div className="tx-scroll" ref={manualScrollRef}>
                 {!manualState ? (
                   <div className="tone-muted" style={{ padding: "1rem 0", fontSize: "0.85rem" }}>
-                    Submit an opening proposal on the left to experience the counterparty side of MERIDIAN live.
+                    Submit an opening proposal on the left to experience the counterparty side of COUNTER live.
                   </div>
                 ) : (
                   manualState.result.transcript.map((m, idx) => (

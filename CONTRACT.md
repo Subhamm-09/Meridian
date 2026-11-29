@@ -1,6 +1,6 @@
-# MERIDIAN — System & Protocol Contract
+# COUNTER — System & Protocol Contract
 
-**Project:** MERIDIAN (`v2.0.0`) · Techfest IIT Bombay 2026–27 · AgentX Challenge 2 (*Selling to Machines*)  
+**Project:** COUNTER (`v2.0.0`) · Techfest IIT Bombay 2026–27 · AgentX Challenge 2 (*Selling to Machines*)  
 **Scope:** Authoritative interface, data, policy, truthfulness, internal component, and REST API contracts across the competition seller and the Command Centre control plane.
 
 ---

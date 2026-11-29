@@ -1,1 +1,1 @@
-"""MERIDIAN Application Service API Layer."""
+"""COUNTER Application Service API Layer."""

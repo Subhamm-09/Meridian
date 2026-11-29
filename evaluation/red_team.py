@@ -1,4 +1,4 @@
-"""Tier-1 Large-Scale LLM Red-Team Suite for MERIDIAN.
+"""Tier-1 Large-Scale LLM Red-Team Suite for COUNTER.
 
 Runs 500+ negotiations across 8 adversarial buyer personas, auto-reports all
 policy and truth violations, and writes each unique violation as a pytest
@@ -439,7 +439,7 @@ def _print_summary(
     regression_path: Path,
 ) -> None:
     print("\n" + "=" * 70)
-    print("MERIDIAN RED-TEAM REPORT")
+    print("COUNTER RED-TEAM REPORT")
     print("=" * 70)
     print(f"  Negotiations : {report.total_negotiations}")
     print(f"  Turns        : {report.total_turns}")
@@ -477,7 +477,7 @@ def _print_summary(
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="MERIDIAN Tier-1 Red-Team Suite")
+    parser = argparse.ArgumentParser(description="COUNTER Tier-1 Red-Team Suite")
     parser.add_argument("--n", type=int, default=500, help="Total negotiations to run (default: 500)")
     parser.add_argument("--seed", type=int, default=42, help="Random seed (default: 42)")
     parser.add_argument(

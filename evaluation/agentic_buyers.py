@@ -1,4 +1,4 @@
-"""Custom Agentic & Adaptive Buyer Bots (8 Profiles) for MERIDIAN Evaluation Lab.
+"""Custom Agentic & Adaptive Buyer Bots (8 Profiles) for COUNTER Evaluation Lab.
 
 Compatible with ps2-selling-to-machines/evaluate.py:
     python evaluate.py --seller ../seller.py --buyers ../evaluation/agentic_buyers.py --no-baseline

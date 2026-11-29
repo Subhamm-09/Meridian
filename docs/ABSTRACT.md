@@ -1,10 +1,10 @@
-# MERIDIAN — Autonomous Policy-Constrained AI Seller
+# COUNTER — Autonomous Policy-Constrained AI Seller
 
 **Techfest IIT Bombay 2026–27 · AgentX Challenge 2: Selling to Machines**
 
 Autonomous commerce requires AI sellers that negotiate profitably with unknown agentic buyers while guaranteeing strict compliance with store margins, discount caps, inventory, and truthfulness rules. Pure LLM sellers fail under adversarial pressure—leaking cost floors, hallucinating stock or prices, or succumbing to prompt injections. Conversely, rigid rule-based bots deadlock frequently or concede margin too early.
 
-**MERIDIAN** solves this through one core architectural principle: **Intelligence Separated from Authority**. Large language models may assist with natural-language phrasing and ambiguous intent extraction, but deterministic Python kernels retain exclusive authority over price floors, multi-SKU bundle allocation, deal acceptance, walk-away timing, and outgoing claim verification.
+**COUNTER** solves this through one core architectural principle: **Intelligence Separated from Authority**. Large language models may assist with natural-language phrasing and ambiguous intent extraction, but deterministic Python kernels retain exclusive authority over price floors, multi-SKU bundle allocation, deal acceptance, walk-away timing, and outgoing claim verification.
 
 Each buyer turn passes through a five-component pipeline:
 

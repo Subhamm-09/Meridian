@@ -1,6 +1,6 @@
-"""Deal-Loss Analyzer for MERIDIAN.
+"""Deal-Loss Analyzer for COUNTER.
 
-Runs MERIDIAN across the starter-kit dev suite (seeds 0, 1, 2; n=210 each)
+Runs COUNTER across the starter-kit dev suite (seeds 0, 1, 2; n=210 each)
 and the custom agentic lab (n=120, seed=7) and classifies every non-deal
 (walk_away or deadlock) into root-cause buckets:
 

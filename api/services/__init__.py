@@ -1,1 +1,1 @@
-"""Application Service Layer connecting MERIDIAN Command Centre UI to backend engines."""
+"""Application Service Layer connecting COUNTER Command Centre UI to backend engines."""

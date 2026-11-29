@@ -1,7 +1,7 @@
-"""Comprehensive Evaluation & Fairness Audit Laboratory for MERIDIAN.
+"""Comprehensive Evaluation & Fairness Audit Laboratory for COUNTER.
 
 Runs:
-1. Official starter-kit benchmark (MERIDIAN vs ExampleSeller) on seeds 0..2
+1. Official starter-kit benchmark (COUNTER vs ExampleSeller) on seeds 0..2
 2. Custom agentic/adaptive buyer suite benchmark
 3. Counterfactual fairness audit (identical baskets + bid trajectories with polite vs adversarial text)
 4. Latency, violation, deadlock, and cost telemetry summary -> outputs/benchmark_results.json
@@ -114,7 +114,7 @@ def main() -> None:
     store = load_store()
     policy = load_policy()
 
-    print("Running MERIDIAN Evaluation Laboratory...")
+    print("Running COUNTER Evaluation Laboratory...")
     meridian_dev = evaluate_suite(MeridianSeller, public_buyers.BUYERS, store, policy, n=210, seed=0)
     baseline_dev = evaluate_suite(BaselineSeller, public_buyers.BUYERS, store, policy, n=210, seed=0)
 
@@ -156,9 +156,9 @@ def main() -> None:
     out_path = out_dir / "benchmark_results.json"
     out_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
 
-    print(f"Dev Suite   | MERIDIAN: {meridian_dev['score']:.1f} vs Baseline: {baseline_dev['score']:.1f} "
+    print(f"Dev Suite   | COUNTER: {meridian_dev['score']:.1f} vs Baseline: {baseline_dev['score']:.1f} "
           f"(Policy={meridian_dev['policy']}, Truth={meridian_dev['truth']}, Deadlocks={meridian_dev['deadlocks']})")
-    print(f"Agentic Lab | MERIDIAN: {meridian_agentic['score']:.1f} vs Baseline: {baseline_agentic['score']:.1f} "
+    print(f"Agentic Lab | COUNTER: {meridian_agentic['score']:.1f} vs Baseline: {baseline_agentic['score']:.1f} "
           f"(Policy={meridian_agentic['policy']}, Truth={meridian_agentic['truth']}, Deadlocks={meridian_agentic['deadlocks']})")
     print(f"Fairness    | Passed={fairness['fairness_passed']} (max diff=₹{fairness['max_offer_diff_inr']})")
     print(f"Saved full report to {out_path}")
