@@ -16,8 +16,8 @@
       "buyer_walked": 4,
       "rounds": 7.466666666666667,
       "score": 53.20713502136145,
-      "avg_latency_ms": 21.86,
-      "p95_latency_ms": 65.318,
+      "avg_latency_ms": 45.057,
+      "p95_latency_ms": 48.546,
       "by_buyer": {
         "cooperative": {
           "n": 70,
@@ -88,8 +88,8 @@
       "buyer_walked": 12,
       "rounds": 6.571428571428571,
       "score": 48.48999517099441,
-      "avg_latency_ms": 0.071,
-      "p95_latency_ms": 0.088,
+      "avg_latency_ms": 0.091,
+      "p95_latency_ms": 0.062,
       "by_buyer": {
         "cooperative": {
           "n": 70,
@@ -162,8 +162,8 @@
       "buyer_walked": 4,
       "rounds": 7.841666666666667,
       "score": 49.38552109645815,
-      "avg_latency_ms": 19.059,
-      "p95_latency_ms": 16.883,
+      "avg_latency_ms": 24.28,
+      "p95_latency_ms": 44.403,
       "by_buyer": {
         "cooperative": {
           "n": 15,
@@ -319,8 +319,8 @@
       "buyer_walked": 8,
       "rounds": 7.35,
       "score": 48.66213478511761,
-      "avg_latency_ms": 0.01,
-      "p95_latency_ms": 0.017,
+      "avg_latency_ms": 0.135,
+      "p95_latency_ms": 0.056,
       "by_buyer": {
         "cooperative": {
           "n": 15,

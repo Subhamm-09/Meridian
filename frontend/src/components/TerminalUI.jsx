@@ -39,7 +39,6 @@ export function TopNavBar({ activePage, onNavigate, health }) {
                 onClick={() => onNavigate(item.id)}
               >
                 <span>{item.label}</span>
-                <span className="topnav-key">[{item.keycap}]</span>
               </button>
             ))}
           </nav>
@@ -91,7 +90,6 @@ export function TopNavBar({ activePage, onNavigate, health }) {
               }}
             >
               <span>{item.label}</span>
-              <span className="mono">[{item.keycap}]</span>
             </button>
           ))}
         </nav>
