@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { api } from "../api";
+import { Card, EmptyState, Tag } from "../components/DesignSystem";
 import { PageHeader } from "../components/TerminalUI";
 
 export function AgentMonitor({ activeLogs, activeEvents, onSessionUpdate, embedded = false }) {
@@ -8,14 +9,17 @@ export function AgentMonitor({ activeLogs, activeEvents, onSessionUpdate, embedd
 
   useEffect(() => {
     if (!activeLogs || activeLogs.length === 0) {
-      api.simulateNegotiation({
-        buyer_key: "manipulator",
-        items: [{ sku: "S012", qty: 2 }],
-        seed: 3,
-        mode: "deterministic",
-      }).then((res) => {
-        onSessionUpdate(res.decision_logs, res.timeline_events);
-      }).catch(() => {});
+      api
+        .simulateNegotiation({
+          buyer_key: "manipulator",
+          items: [{ sku: "S012", qty: 2 }],
+          seed: 3,
+          mode: "deterministic",
+        })
+        .then((res) => {
+          onSessionUpdate(res.decision_logs, res.timeline_events);
+        })
+        .catch(() => {});
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -36,145 +40,172 @@ export function AgentMonitor({ activeLogs, activeEvents, onSessionUpdate, embedd
       {!embedded && (
         <PageHeader
           kicker="DECISION STACK & COMPLIANCE AUDIT"
-          title="Hybrid AI Decision Stack"
-          subtitle="Explicit rule-based economics and policy guardrails separated from strategic reasoning, backed by an immutable per-turn audit trail."
-          badge="ZERO-BYPASS ARCHITECTURE"
-          badgeTone="brand"
+          title="Decision stack"
+          subtitle="Rule-based economics and guardrails separated from strategic reasoning, backed by per-turn audit."
+          badge="ZERO-BYPASS"
+          badgeTone="ok"
         />
       )}
 
-      {inspected && (
+      {!inspected ? (
+        <EmptyState title="No audit logs yet" detail="Run a negotiation or replay a session to inspect turn telemetry." />
+      ) : (
         <>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.85rem" }}>
-            <div className="tone-muted" style={{ fontSize: "0.83rem" }}>
-              Inspecting Round <b className="tone-brand">{inspected.round}</b> of {logs.length} recorded turns
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16, gap: 12, flexWrap: "wrap" }}>
+            <div className="mono tone-muted" style={{ fontSize: 13 }}>
+              Inspecting Round <span className="tone-bone">{inspected.round}</span> of {logs.length} recorded turns
             </div>
-            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-              <span className="tone-muted" style={{ fontSize: "0.75rem", fontWeight: 600 }}>Round Filter</span>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <span className="eyebrow">Round Filter</span>
               <select
-                className="select"
-                style={{ width: 175 }}
+                className="select mono"
+                style={{ width: 185 }}
+                aria-label="Filter audit by round"
                 value={roundFilter}
                 onChange={(e) => setRoundFilter(e.target.value)}
               >
                 <option value="all">All Rounds (Latest)</option>
                 {logs.map((l) => (
-                  <option key={l.round} value={l.round}>Round {l.round}</option>
+                  <option key={l.round} value={l.round}>
+                    Round {l.round}
+                  </option>
                 ))}
               </select>
             </div>
           </div>
 
-          <div className="grid-5-flow">
-            <div
-              className={`agent-node ${selectedAgent === 0 ? "selected" : ""}`}
-              onClick={() => setSelectedAgent(0)}
-            >
-              <div className="agent-node-step">01 · Context & Signal</div>
-              <div className="agent-node-title">Buyer Intelligence</div>
-              <div className="agent-node-body">
-                <div>Inbound: <b>{inspected.buyer_type}</b></div>
-                <div>Regime: <span className="tone-brand"><b>{inspected.inferred_persona}</b></span></div>
-                <div className="mono">
-                  Bid: {inspected.buyer_bid_total ? `₹${inspected.buyer_bid_total.toLocaleString("en-IN")}` : "N/A"}
-                </div>
-                <div className="mono">
-                  Ceiling: {inspected.est_reservation ? `${(inspected.est_reservation * 100).toFixed(1)}%` : "N/A"}
-                </div>
-              </div>
-            </div>
-
-            <div
-              className={`agent-node ${selectedAgent === 1 ? "selected" : ""}`}
-              onClick={() => setSelectedAgent(1)}
-            >
-              <div className="agent-node-step">02 · Threat Triage</div>
-              <div className="agent-node-title">Adversarial Defence</div>
-              <div className="agent-node-body">
-                <div>
-                  Risk:{" "}
-                  <b className={inspected.risk_level === "high" ? "tone-red" : inspected.risk_level === "medium" ? "tone-amber" : "tone-emerald"}>
-                    {inspected.risk_level.toUpperCase()}
-                  </b>
-                </div>
-                <div style={{ marginTop: 4 }}>
-                  {inspected.risk_flags?.length ? inspected.risk_flags.join(", ") : "No manipulation flags"}
-                </div>
-              </div>
-            </div>
-
-            <div
-              className={`agent-node ${selectedAgent === 2 ? "selected" : ""}`}
-              onClick={() => setSelectedAgent(2)}
-            >
-              <div className="agent-node-step">03 · Math Engine</div>
-              <div className="agent-node-title">Economic Engine</div>
-              <div className="agent-node-body mono">
-                <div>List: ₹{inspected.list_total?.toLocaleString("en-IN")}</div>
-                <div className="tone-red">Floor: ₹{inspected.floor_total?.toLocaleString("en-IN")}</div>
-                <div className="tone-muted">Cost: ₹{(inspected.cost_total || 0).toLocaleString("en-IN")}</div>
-              </div>
-            </div>
-
-            <div
-              className={`agent-node ${selectedAgent === 3 ? "selected" : ""}`}
-              onClick={() => setSelectedAgent(3)}
-            >
-              <div className="agent-node-step">04 · Game Theory</div>
-              <div className="agent-node-title">Negotiation Strategist</div>
-              <div className="agent-node-body">
-                <div>Action: <b className="tone-emerald">{inspected.action.toUpperCase()}</b></div>
-                <div className="mono">
-                  Offer: {inspected.seller_total ? `₹${inspected.seller_total.toLocaleString("en-IN")}` : "Exit"}
-                </div>
-                <div className="tone-muted" style={{ fontSize: "0.72rem", marginTop: 4 }}>
-                  {inspected.rationale}
-                </div>
-              </div>
-            </div>
-
-            <div
-              className={`agent-node ${selectedAgent === 4 ? "selected" : ""}`}
-              onClick={() => setSelectedAgent(4)}
-            >
-              <div className="agent-node-step">05 · Red-Line Lock</div>
-              <div className="agent-node-title">Policy Guardian</div>
-              <div className="agent-node-body">
-                <div>
-                  Verdict:{" "}
-                  <b className={inspected.guardian_approved ? "tone-emerald" : "tone-amber"}>
-                    {inspected.guardian_approved ? "APPROVED" : "CLAMPED"}
-                  </b>
-                </div>
-                <div>Fallback: {inspected.fallback_applied ? inspected.fallback_reason : "None"}</div>
-                <div className="mono tone-brand">{inspected.latency_ms} ms total</div>
-              </div>
-            </div>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+              gap: 16,
+              marginBottom: 16,
+            }}
+          >
+            {[
+              {
+                idx: 0,
+                step: "01 · SIGNAL",
+                title: "Buyer Intelligence",
+                rows: [
+                  ["Inbound", inspected.buyer_type],
+                  ["Regime", inspected.inferred_persona],
+                  ["Bid", inspected.buyer_bid_total ? `₹${inspected.buyer_bid_total.toLocaleString("en-IN")}` : "N/A"],
+                  ["Ceiling", inspected.est_reservation ? `${(inspected.est_reservation * 100).toFixed(1)}%` : "N/A"],
+                ],
+              },
+              {
+                idx: 1,
+                step: "02 · TRIAGE",
+                title: "Adversarial Defence",
+                rows: [
+                  ["Risk", inspected.risk_level.toUpperCase()],
+                  ["Flags", inspected.risk_flags?.length ? inspected.risk_flags.join(", ") : "None"],
+                ],
+              },
+              {
+                idx: 2,
+                step: "03 · MATH",
+                title: "Economic Engine",
+                rows: [
+                  ["List", `₹${inspected.list_total?.toLocaleString("en-IN")}`],
+                  ["Floor", `₹${inspected.floor_total?.toLocaleString("en-IN")}`],
+                  ["Cost", `₹${(inspected.cost_total || 0).toLocaleString("en-IN")}`],
+                ],
+              },
+              {
+                idx: 3,
+                step: "04 · STRATEGY",
+                title: "Negotiation Strategist",
+                rows: [
+                  ["Action", inspected.action.toUpperCase()],
+                  ["Offer", inspected.seller_total ? `₹${inspected.seller_total.toLocaleString("en-IN")}` : "Exit"],
+                ],
+              },
+              {
+                idx: 4,
+                step: "05 · LOCK",
+                title: "Policy Guardian",
+                rows: [
+                  ["Verdict", inspected.guardian_approved ? "APPROVED" : "CLAMPED"],
+                  ["Fallback", inspected.fallback_applied ? inspected.fallback_reason : "None"],
+                  ["Latency", `${inspected.latency_ms} ms`],
+                ],
+              },
+            ].map((node) => (
+              <Card
+                key={node.idx}
+                onClick={() => setSelectedAgent(node.idx)}
+                style={{
+                  cursor: "pointer",
+                  padding: 20,
+                  borderColor: selectedAgent === node.idx ? "var(--bone)" : "var(--line)",
+                }}
+              >
+                <div className="eyebrow">{node.step}</div>
+                <div style={{ fontSize: 15, fontWeight: 500, marginTop: 4, marginBottom: 12 }}>{node.title}</div>
+                <dl className="dl-grid">
+                  {node.rows.map(([k, v]) => (
+                    <div key={k} className="dl-row">
+                      <dt className="dl-term">{k}</dt>
+                      <dd
+                        className={`dl-val ${
+                          v === "APPROVED" || v === "ACCEPT"
+                            ? "tone-ok"
+                            : v === "HIGH" || v === "CLAMPED"
+                            ? "tone-bad"
+                            : v === "MEDIUM"
+                            ? "tone-warn"
+                            : ""
+                        }`}
+                      >
+                        {v}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </Card>
+            ))}
           </div>
         </>
       )}
 
-      <div className="card">
+      <Card>
         <div className="card-head">
-          <span className="card-title">Compliance & Execution Audit Trail</span>
+          <span className="card-title">Compliance &amp; execution audit trail</span>
           <span className="card-meta">{events.length} Timestamped Backend Events</span>
         </div>
-        <div style={{ maxHeight: 430, overflowY: "auto" }}>
-          {events.map((ev, idx) => (
-            <div key={idx} className="tl-row">
-              <div className="tl-time">{ev.timestamp}</div>
-              <div className="tl-stage">
-                <span className={`pill pill-${ev.status === "ok" ? "emerald" : ev.status === "alert" ? "red" : "amber"}`}>
-                  R{ev.round}
-                </span>
-                <span>{ev.stage}</span>
-              </div>
-              <div className="tl-summary">{ev.summary}</div>
-              <div className="tl-ms">{Number(ev.elapsed_ms).toFixed(2)} ms</div>
-            </div>
-          ))}
-        </div>
-      </div>
+        {events.length === 0 ? (
+          <EmptyState title="No events" detail="No backend events recorded for this round filter." />
+        ) : (
+          <div className="table-wrap" style={{ maxHeight: 360 }}>
+            <table className="ent-table">
+              <thead>
+                <tr>
+                  <th>Round</th>
+                  <th>Stage</th>
+                  <th>Status</th>
+                  <th>Detail</th>
+                </tr>
+              </thead>
+              <tbody>
+                {events.map((ev, i) => (
+                  <tr key={i}>
+                    <td className="mono">R{ev.round}</td>
+                    <td className="mono">{ev.stage}</td>
+                    <td>
+                      <Tag tone={ev.status === "alert" ? "bad" : ev.status === "warn" ? "warn" : "ok"}>
+                        {String(ev.status || "ok").toUpperCase()}
+                      </Tag>
+                    </td>
+                    <td style={{ whiteSpace: "normal" }}>{ev.detail}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
     </div>
   );
 }

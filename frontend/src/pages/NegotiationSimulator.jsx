@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Play, Plus, RotateCcw, Send, SkipForward, Trash2, UserCheck } from "lucide-react";
 import { api } from "../api";
+import { Card, ErrorBanner, Tag } from "../components/DesignSystem";
 import { PriceCorridorChart } from "../components/PriceCorridorChart";
 import { PriceRuler } from "../components/PriceRuler";
 import { PageHeader, TranscriptCard } from "../components/TerminalUI";
@@ -8,24 +9,28 @@ import { AgentMonitor } from "./AgentMonitor";
 
 function RoundRail({ logs, ended }) {
   const map = new Map((logs || []).map((l) => [l.round, l]));
+  const lastRound = logs && logs.length > 0 ? logs[logs.length - 1].round : 0;
   return (
-    <div className="round-rail">
+    <div className="round-stepper" aria-label="Negotiation rounds 1 to 10">
       {Array.from({ length: 10 }, (_, idx) => {
         const r = idx + 1;
         const entry = map.get(r);
-        let cls = "round-pip";
+        let cls = "round-step";
         if (entry) {
-          if (entry.action === "accept" || (ended === "deal" && r === logs[logs.length - 1]?.round)) {
+          if (entry.action === "accept" || (ended === "deal" && r === lastRound)) {
             cls += " deal";
           } else if (entry.action === "walk_away") {
             cls += " walked";
+          } else if (r === lastRound && (!ended || ended === "active")) {
+            cls += " current";
           } else {
-            cls += " active";
+            cls += " done";
           }
         }
         return (
           <div key={r} className={cls} title={entry ? `Round ${r}: ${entry.action}` : `Round ${r}`}>
-            R{r}
+            <div className="round-step-bar" />
+            <span className="round-step-label">R{r}</span>
           </div>
         );
       })}
@@ -40,60 +45,60 @@ function TradeOffMatrix({ listTotal, floorTotal, costTotal, buyerBid, sellerOffe
   const bidOk = buyerBid !== null && buyerBid >= floorTotal;
 
   return (
-    <div style={{ margin: "0.75rem 0" }}>
-      <div style={{ fontSize: "0.72rem", fontWeight: 700, color: "var(--text-muted)", marginBottom: "0.4rem", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-        Interactive Trade-Off Comparison
+    <div style={{ margin: "14px 0" }}>
+      <div className="eyebrow" style={{ marginBottom: 8 }}>INTERACTIVE TRADE-OFF COMPARISON</div>
+      <div className="table-wrap" style={{ maxHeight: "none" }}>
+        <table className="ent-table">
+          <thead>
+            <tr>
+              <th>Deal Term</th>
+              <th className="num">Buyer Bid</th>
+              <th className="num">MERIDIAN Offer</th>
+              <th className="num">Red Line</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Basket Total</td>
+              <td className={`mono num ${bidOk ? "tone-bone" : "tone-bad"}`}>
+                {buyerBid ? `₹${buyerBid.toLocaleString("en-IN")}` : "—"}
+              </td>
+              <td className="mono num tone-bone">₹{sellerOffer.toLocaleString("en-IN")}</td>
+              <td className="mono num tone-bad">₹{floorTotal.toLocaleString("en-IN")}</td>
+            </tr>
+            <tr>
+              <td>Discount off List</td>
+              <td className="mono num">{bidDisc === "—" ? "—" : `${bidDisc}%`}</td>
+              <td className="mono num">{offerDisc}%</td>
+              <td className="mono num">≤ 25.0%</td>
+            </tr>
+            <tr>
+              <td>Gross Margin</td>
+              <td className="mono num">
+                {buyerBid ? `${(((buyerBid - costTotal) / buyerBid) * 100).toFixed(1)}%` : "—"}
+              </td>
+              <td className="mono num tone-ok">{offerMargin}%</td>
+              <td className="mono num">
+                {floorTotal > 0 ? `${(((floorTotal - costTotal) / floorTotal) * 100).toFixed(1)}%` : "—"}
+              </td>
+            </tr>
+            <tr>
+              <td>Guardrail Status</td>
+              <td className="num">
+                <Tag tone={buyerBid === null ? "muted" : bidOk ? "ok" : "bad"}>
+                  {buyerBid === null ? "Pending" : bidOk ? "Within Mandate" : "Below Red Line"}
+                </Tag>
+              </td>
+              <td className="num">
+                <Tag tone={policyViolations + truthViolations === 0 ? "ok" : "bad"}>
+                  {policyViolations + truthViolations === 0 ? "Compliant" : "Violation"}
+                </Tag>
+              </td>
+              <td className="mono num tone-muted">Hard Lock</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
-      <table className="ent-table">
-        <thead>
-          <tr>
-            <th>Deal Term</th>
-            <th>Buyer Bid</th>
-            <th>MERIDIAN Offer</th>
-            <th>Red Line</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>Basket Total</td>
-            <td className={`mono ${bidOk ? "tone-brand" : "tone-red"}`}>
-              {buyerBid ? `₹${buyerBid.toLocaleString("en-IN")}` : "—"}
-            </td>
-            <td className="mono tone-emerald"><b>₹{sellerOffer.toLocaleString("en-IN")}</b></td>
-            <td className="mono tone-red">₹{floorTotal.toLocaleString("en-IN")}</td>
-          </tr>
-          <tr>
-            <td>Discount off List</td>
-            <td className="mono">{bidDisc === "—" ? "—" : `${bidDisc}%`}</td>
-            <td className="mono">{offerDisc}%</td>
-            <td className="mono">≤ 25.0%</td>
-          </tr>
-          <tr>
-            <td>Gross Margin</td>
-            <td className="mono">
-              {buyerBid ? `${(((buyerBid - costTotal) / buyerBid) * 100).toFixed(1)}%` : "—"}
-            </td>
-            <td className="mono tone-emerald"><b>{offerMargin}%</b></td>
-            <td className="mono">
-              {floorTotal > 0 ? `${(((floorTotal - costTotal) / floorTotal) * 100).toFixed(1)}%` : "—"}
-            </td>
-          </tr>
-          <tr>
-            <td>Guardrail Status</td>
-            <td>
-              <span className={`pill pill-${bidOk ? "emerald" : "red"}`}>
-                {buyerBid === null ? "Pending" : bidOk ? "Within Mandate" : "Below Red Line"}
-              </span>
-            </td>
-            <td>
-              <span className={`pill pill-${policyViolations + truthViolations === 0 ? "emerald" : "red"}`}>
-                {policyViolations + truthViolations === 0 ? "Compliant" : "Violation"}
-              </span>
-            </td>
-            <td className="tone-muted">Hard Lock</td>
-          </tr>
-        </tbody>
-      </table>
     </div>
   );
 }
@@ -456,47 +461,85 @@ export function NegotiationSimulator({
   const latestLog = shownLogs[shownLogs.length - 1];
   const summary = sim?.summary;
 
+  const scriptedProfiles = buyerProfiles.filter((b) =>
+    ["cooperative", "hard_bargainer", "manipulator"].includes(b.key)
+  );
+  const agenticProfiles = buyerProfiles.filter(
+    (b) => !["cooperative", "hard_bargainer", "manipulator"].includes(b.key)
+  );
+
   return (
     <div className="fade-up">
       <PageHeader
         kicker="DUAL-SIDED DEAL ROOM · LIVE PORTAL"
-        title="Autonomous Deal Room & Replay"
-        subtitle="Simulate autonomous counterparty negotiations, negotiate directly in the branded counterparty portal, or replay completed agreements."
-        badge={tab === "live" ? "AUTONOMOUS CAMPAIGN" : tab === "manual" ? "COUNTERPARTY PORTAL" : "AUDIT REPLAY"}
-        badgeTone="brand"
+        title="Deal room & replay"
+        subtitle="Run automated counterparties, negotiate live in the portal, or replay past deals."
+        badge={tab === "live" ? "AUTOMATED" : tab === "manual" ? "COUNTERPARTY PORTAL" : tab === "audit" ? "PIPELINE AUDIT" : "AUDIT REPLAY"}
+        badgeTone="ok"
       />
 
-      <div className="seg-tabs">
-        <button className={`seg-btn ${tab === "live" ? "active" : ""}`} onClick={() => setTab("live")}>
+      <div className="text-tabs" role="tablist" aria-label="Deal Room views">
+        <button type="button" role="tab" aria-selected={tab === "live"} className={`text-tab ${tab === "live" ? "active" : ""}`} onClick={() => setTab("live")}>
           Automated Negotiation
         </button>
-        <button className={`seg-btn ${tab === "manual" ? "active" : ""}`} onClick={() => setTab("manual")}>
-          Counterparty Portal (Play Live)
+        <button type="button" role="tab" aria-selected={tab === "manual"} className={`text-tab ${tab === "manual" ? "active" : ""}`} onClick={() => setTab("manual")}>
+          Counterparty Portal
         </button>
-        <button className={`seg-btn ${tab === "replay" ? "active" : ""}`} onClick={() => setTab("replay")}>
+        <button type="button" role="tab" aria-selected={tab === "replay"} className={`text-tab ${tab === "replay" ? "active" : ""}`} onClick={() => setTab("replay")}>
           Replay Completed Deal
         </button>
-        <button className={`seg-btn ${tab === "audit" ? "active" : ""}`} onClick={() => setTab("audit")}>
+        <button type="button" role="tab" aria-selected={tab === "audit"} className={`text-tab ${tab === "audit" ? "active" : ""}`} onClick={() => setTab("audit")}>
           Pipeline Audit
         </button>
       </div>
 
-      {error && <div className="card tone-red" style={{ marginBottom: "1rem" }}>{error}</div>}
+      {error && (
+        <div style={{ marginBottom: 16 }}>
+          <ErrorBanner message={error} onRetry={() => setError("")} />
+        </div>
+      )}
 
       {tab === "live" && (
-        <div style={{ display: "grid", gridTemplateColumns: "340px 1fr", gap: "1rem", alignItems: "start" }}>
-          <div className="card">
+        <div className="grid-portal" style={{ gridTemplateColumns: "350px 1fr" }}>
+          <Card>
             <div className="card-head">
-              <span className="card-title">Negotiation Setup</span>
+              <span className="card-title">Negotiation setup</span>
             </div>
 
-            <label className="field-label" style={{ marginTop: 0 }}>Counterparty Profile</label>
-            <div className="persona-grid">
-              {buyerProfiles.map((b) => (
+            <div className="eyebrow" style={{ marginBottom: 6 }}>SCRIPTED</div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginBottom: 12 }}>
+              {scriptedProfiles.map((b) => (
                 <button
                   key={b.key}
-                  className={`persona-chip ${buyerKey === b.key ? "active" : ""}`}
+                  type="button"
                   onClick={() => setBuyerKey(b.key)}
+                  className="btn btn-sm"
+                  style={{
+                    justifyContent: "flex-start",
+                    background: buyerKey === b.key ? "var(--bone)" : "var(--s2)",
+                    borderColor: buyerKey === b.key ? "var(--bone)" : "var(--line-strong)",
+                    color: buyerKey === b.key ? "var(--on-bone)" : "var(--ink)",
+                  }}
+                >
+                  {b.label.replace(" Buyer", "").replace(" (Adversarial)", "")}
+                </button>
+              ))}
+            </div>
+
+            <div className="eyebrow" style={{ marginBottom: 6 }}>AGENTIC</div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6, marginBottom: 14 }}>
+              {agenticProfiles.map((b) => (
+                <button
+                  key={b.key}
+                  type="button"
+                  onClick={() => setBuyerKey(b.key)}
+                  className="btn btn-sm"
+                  style={{
+                    justifyContent: "flex-start",
+                    background: buyerKey === b.key ? "var(--bone)" : "var(--s2)",
+                    borderColor: buyerKey === b.key ? "var(--bone)" : "var(--line-strong)",
+                    color: buyerKey === b.key ? "var(--on-bone)" : "var(--ink)",
+                  }}
                 >
                   {b.label.replace(" Buyer", "").replace(" (Adversarial)", "")}
                 </button>
@@ -504,7 +547,7 @@ export function NegotiationSimulator({
             </div>
 
             <label className="field-label">Primary Product (SKU)</label>
-            <select className="select" value={sku1} onChange={(e) => setSku1(e.target.value)}>
+            <select className="select mono" value={sku1} onChange={(e) => setSku1(e.target.value)}>
               {products.map((p) => (
                 <option key={p.sku} value={p.sku}>
                   {p.sku} · {p.name} (₹{p.price.toLocaleString("en-IN")}, stock {p.stock})
@@ -515,14 +558,14 @@ export function NegotiationSimulator({
             <label className="field-label">Quantity (Max {prod1?.stock || 1})</label>
             <input
               type="number"
-              className="input"
+              className="input mono"
               min={1}
               max={prod1?.stock || 1}
               value={qty1}
               onChange={(e) => setQty1(Math.max(1, Math.min(prod1?.stock || 1, Number(e.target.value) || 1)))}
             />
 
-            <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginTop: "0.75rem", fontSize: "0.8rem", cursor: "pointer" }}>
+            <label style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 12, fontSize: 13, cursor: "pointer", color: "var(--ink-2)" }}>
               <input type="checkbox" checked={bundleEnabled} onChange={(e) => setBundleEnabled(e.target.checked)} />
               Add Second SKU (Bundle Deal)
             </label>
@@ -530,7 +573,7 @@ export function NegotiationSimulator({
             {bundleEnabled && (
               <>
                 <label className="field-label">Bundle SKU 2</label>
-                <select className="select" value={sku2} onChange={(e) => setSku2(e.target.value)}>
+                <select className="select mono" value={sku2} onChange={(e) => setSku2(e.target.value)}>
                   {products.filter((p) => p.sku !== sku1).map((p) => (
                     <option key={p.sku} value={p.sku}>
                       {p.sku} · {p.name} (₹{p.price.toLocaleString("en-IN")})
@@ -540,7 +583,7 @@ export function NegotiationSimulator({
                 <label className="field-label">Quantity 2</label>
                 <input
                   type="number"
-                  className="input"
+                  className="input mono"
                   min={1}
                   max={prod2?.stock || 1}
                   value={qty2}
@@ -549,10 +592,10 @@ export function NegotiationSimulator({
               </>
             )}
 
-            <div className="grid-equal-2" style={{ gap: "0.5rem", marginBottom: 0 }}>
+            <div className="grid-equal-2" style={{ gap: 10, marginBottom: 0 }}>
               <div>
                 <label className="field-label">Seed</label>
-                <input type="number" className="input" min={0} value={seed} onChange={(e) => setSeed(Number(e.target.value) || 0)} />
+                <input type="number" className="input mono" min={0} value={seed} onChange={(e) => setSeed(Number(e.target.value) || 0)} />
               </div>
               <div>
                 <label className="field-label">Engine Mode</label>
@@ -563,26 +606,25 @@ export function NegotiationSimulator({
               </div>
             </div>
 
-            <label style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginTop: "0.75rem", fontSize: "0.79rem", color: "var(--text-muted)", cursor: "pointer" }}>
+            <label style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 12, fontSize: 13, color: "var(--ink-2)", cursor: "pointer" }}>
               <input type="checkbox" checked={animateTurns} onChange={(e) => setAnimateTurns(e.target.checked)} />
               Step-by-step live reveal
             </label>
 
-            <button className="btn btn-brand" style={{ width: "100%", marginTop: "0.85rem" }} onClick={runLiveSimulation} disabled={loading}>
+            <button type="button" className="btn btn-primary" style={{ width: "100%", marginTop: 14 }} onClick={runLiveSimulation} disabled={loading}>
               <Play size={14} /> {loading ? "Negotiating..." : "Launch Negotiation"}
             </button>
-          </div>
+          </Card>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-            <div className="card">
+          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <Card>
               <div className="card-head">
-                <span className="card-title">Negotiation Dialogue</span>
-                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                <span className="card-title">Negotiation dialogue</span>
+                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                   <span className="card-meta">{shownTranscript.length} / {transcript.length} messages</span>
                   <button
                     type="button"
-                    className="btn"
-                    style={{ padding: "0.22rem 0.55rem", fontSize: "0.72rem" }}
+                    className="btn btn-sm btn-outline"
                     onClick={() => setShowGuardrails((v) => !v)}
                   >
                     {showGuardrails ? "Hide Guardrails" : "Guardrails & Chart"}
@@ -595,24 +637,41 @@ export function NegotiationSimulator({
                   <TranscriptCard
                     key={idx}
                     msg={m}
-                    log={m.from === "buyer" ? shownLogs.find((l) => l.round === m.round) : null}
+                    log={shownLogs.find((l) => l.round === m.round) || null}
                   />
                 ))}
               </div>
               {visibleCount >= transcript.length && summary?.ended === "deal" && (
-                <div style={{ marginTop: "0.75rem", padding: "0.75rem 0.9rem", borderRadius: 8, background: "var(--emerald-soft)", border: "1px solid var(--emerald-border)", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                  <span className="tone-emerald" style={{ display: "flex", alignItems: "center", gap: "0.45rem", fontWeight: 700, fontSize: "0.84rem" }}>
-                    <CheckCircle2 size={16} /> Agreement Reached at ₹{summary.deal_total?.toLocaleString("en-IN")}
+                <div
+                  style={{
+                    marginTop: 14,
+                    padding: "14px 18px",
+                    borderRadius: "var(--r-panel)",
+                    background: "var(--bone)",
+                    color: "var(--on-bone)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 12,
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <span style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600, fontSize: 14 }}>
+                    <CheckCircle2 size={16} />
+                    <span>Agreement reached</span>
+                    <span className="mono" style={{ fontSize: 18, fontWeight: 600 }}>
+                      ₹{summary.deal_total?.toLocaleString("en-IN")}
+                    </span>
                   </span>
-                  <span className="mono tone-emerald" style={{ fontSize: "0.78rem", fontWeight: 600 }}>
+                  <span className="mono" style={{ fontSize: 13, fontWeight: 500 }}>
                     Profit ₹{summary.deal_profit?.toLocaleString("en-IN")} ({summary.margin_pct}%)
                   </span>
                 </div>
               )}
-            </div>
+            </Card>
 
             {showGuardrails && (
-              <div className="card">
+              <Card>
                 <div className="card-head">
                   <span className="card-title">Mandate & Trade-Off Matrix</span>
                   <span className={`pill pill-${summary?.ended === "deal" ? "emerald" : summary?.ended === "deadlock" ? "red" : "amber"}`}>
@@ -643,18 +702,18 @@ export function NegotiationSimulator({
                     <PriceCorridorChart logs={shownLogs} />
                   </>
                 )}
-              </div>
+              </Card>
             )}
           </div>
         </div>
       )}
 
       {tab === "manual" && (
-        <div style={{ display: "grid", gridTemplateColumns: "340px 1fr", gap: "1rem", alignItems: "start" }}>
-          <div className="card">
+        <div className="grid-portal">
+          <Card>
             <div className="card-head">
-              <span className="card-title">Counterparty Offer Portal</span>
-              <button className="btn" style={{ padding: "0.24rem 0.52rem", fontSize: "0.72rem" }} onClick={resetManual}>
+              <span className="card-title">Counterparty offer portal</span>
+              <button type="button" className="btn btn-sm btn-outline" onClick={resetManual}>
                 <RotateCcw size={12} /> Reset
               </button>
             </div>
@@ -670,45 +729,38 @@ export function NegotiationSimulator({
             {manualHistory.length > 0 && manualState?.summary?.ended === "active" && (
               <button
                 type="button"
-                className="btn btn-ghost"
-                style={{ width: "100%", marginTop: "0.4rem", marginBottom: "0.2rem" }}
+                className="btn btn-outline"
+                style={{ width: "100%", marginTop: 8 }}
                 disabled={loading || !manualText.trim()}
                 onClick={() => sendManualTurn("message")}
-                title="Send message without structured item prices"
+                title="Send message or calculate price from text"
               >
                 <Send size={14} /> Send Text Only
               </button>
             )}
 
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: "0.85rem", marginBottom: "0.4rem" }}>
-              <label className="field-label" style={{ margin: 0 }}>
+            <div style={{ marginTop: 16, marginBottom: 10 }}>
+              <label className="field-label" style={{ margin: "0 0 8px 0" }}>
                 Requested Basket ({manualItems.length} {manualItems.length === 1 ? "SKU" : "SKUs"})
               </label>
-              <div style={{ display: "flex", gap: "0.3rem", alignItems: "center" }}>
-                {manualHistory.length === 0 && (
-                  <>
-                    <button type="button" className="btn" style={{ padding: "0.18rem 0.45rem", fontSize: "0.7rem" }} onClick={() => applyManualPreset("single")}>
-                      1 SKU
-                    </button>
-                    <button type="button" className="btn" style={{ padding: "0.18rem 0.45rem", fontSize: "0.7rem" }} onClick={() => applyManualPreset("bundle")}>
-                      Bundle
-                    </button>
-                    <button type="button" className="btn" style={{ padding: "0.18rem 0.45rem", fontSize: "0.7rem" }} onClick={() => applyManualPreset("oos")}>
-                      OOS
-                    </button>
-                  </>
-                )}
-                {manualHistory.length === 0 && manualItems.length < 3 && (
-                  <button
-                    type="button"
-                    className="btn"
-                    style={{ padding: "0.18rem 0.45rem", fontSize: "0.7rem" }}
-                    onClick={addManualProduct}
-                  >
-                    <Plus size={12} /> Add
+              {manualHistory.length === 0 && (
+                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                  <button type="button" className="btn btn-sm btn-outline" onClick={() => applyManualPreset("single")}>
+                    1 SKU
                   </button>
-                )}
-              </div>
+                  <button type="button" className="btn btn-sm btn-outline" onClick={() => applyManualPreset("bundle")}>
+                    Bundle
+                  </button>
+                  <button type="button" className="btn btn-sm btn-outline" onClick={() => applyManualPreset("oos")}>
+                    OOS
+                  </button>
+                  {manualItems.length < 3 && (
+                    <button type="button" className="btn btn-sm btn-outline" onClick={addManualProduct}>
+                      <Plus size={12} /> Add
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem" }}>
@@ -756,14 +808,14 @@ export function NegotiationSimulator({
                       )}
                     </div>
 
-                    <div className="grid-equal-2" style={{ gap: "0.5rem", marginTop: "0.4rem", marginBottom: 0 }}>
+                    <div style={{ display: "grid", gridTemplateColumns: "90px 1fr", gap: 10, marginTop: 10 }}>
                       <div>
                         <label className="field-label" style={{ marginTop: 0 }}>
                           Qty (Max {maxQty})
                         </label>
                         <input
                           type="number"
-                          className="input"
+                          className="input mono"
                           min={1}
                           max={maxQty}
                           value={it.qty}
@@ -778,10 +830,11 @@ export function NegotiationSimulator({
                         <label className="field-label" style={{ marginTop: 0 }}>
                           Unit Bid (₹)
                         </label>
-                        <div style={{ display: "flex", gap: "0.25rem", alignItems: "center" }}>
+                        <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
                           <input
                             type="number"
-                            className="input"
+                            className="input mono"
+                            style={{ minWidth: 96 }}
                             min={1}
                             value={it.unit_price}
                             onChange={(e) =>
@@ -790,8 +843,7 @@ export function NegotiationSimulator({
                           />
                           <button
                             type="button"
-                            className="btn"
-                            style={{ padding: "0.28rem 0.4rem", fontSize: "0.68rem" }}
+                            className="btn btn-sm btn-outline"
                             title="Decrease 5%"
                             onClick={() =>
                               updateManualProduct(idx, {
@@ -803,8 +855,7 @@ export function NegotiationSimulator({
                           </button>
                           <button
                             type="button"
-                            className="btn"
-                            style={{ padding: "0.28rem 0.4rem", fontSize: "0.68rem" }}
+                            className="btn btn-sm btn-outline"
                             title="Increase 5%"
                             onClick={() =>
                               updateManualProduct(idx, {
@@ -823,36 +874,36 @@ export function NegotiationSimulator({
             </div>
 
             <div
+              className="mono"
               style={{
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "space-between",
-                marginTop: "0.65rem",
-                padding: "0.45rem 0.6rem",
-                borderRadius: 8,
-                background: "var(--bg-subtle)",
-                border: "1px solid var(--border)",
-                fontSize: "0.8rem",
+                marginTop: 14,
+                padding: "10px 12px",
+                borderRadius: "var(--r-control)",
+                background: "var(--s2)",
+                border: "1px solid var(--line)",
+                fontSize: 13,
               }}
             >
               <span className="tone-muted">Total Bid</span>
-              <span className="mono">
+              <span>
                 <b>₹{manualTotalBid.toLocaleString("en-IN")}</b>
                 {manualDiscPct !== null && (
-                  <span className="tone-muted" style={{ fontSize: "0.73rem", marginLeft: "0.35rem" }}>
+                  <span className="tone-muted" style={{ fontSize: 12, marginLeft: 8 }}>
                     ({Number(manualDiscPct) >= 0 ? `${manualDiscPct}% off list` : `${Math.abs(Number(manualDiscPct))}% above list`})
                   </span>
                 )}
               </span>
             </div>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: "0.45rem", marginTop: "0.65rem" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 12 }}>
               {lastSellerOffer && manualState?.summary?.ended === "active" && (
-                <div className="grid-equal-2" style={{ gap: "0.45rem", marginBottom: 0 }}>
+                <div className="grid-equal-2" style={{ gap: 8, marginBottom: 0 }}>
                   <button
                     type="button"
-                    className="btn"
-                    style={{ fontSize: "0.74rem" }}
+                    className="btn btn-sm btn-outline"
                     disabled={loading}
                     onClick={() => applySellerOffer(0.5)}
                   >
@@ -860,8 +911,7 @@ export function NegotiationSimulator({
                   </button>
                   <button
                     type="button"
-                    className="btn"
-                    style={{ fontSize: "0.74rem" }}
+                    className="btn btn-sm btn-outline"
                     disabled={loading}
                     onClick={() => applySellerOffer(1.0)}
                   >
@@ -870,31 +920,38 @@ export function NegotiationSimulator({
                 </div>
               )}
               <button
-                className="btn btn-brand"
+                type="button"
+                className="btn btn-primary"
                 disabled={loading || (manualState && manualState.summary.ended !== "active")}
                 onClick={() => sendManualTurn("offer")}
               >
                 <Send size={14} /> {manualHistory.length === 0 ? "Submit Opening Proposal" : "Submit Counterproposal"}
               </button>
               {manualHistory.length > 0 && manualState?.summary?.ended === "active" && (
-                <div className="grid-equal-2" style={{ gap: "0.45rem", marginBottom: 0 }}>
-                  <button className="btn btn-emerald" disabled={loading} onClick={() => sendManualTurn("accept")}>
+                <div className="grid-equal-2" style={{ gap: 8, marginBottom: 0 }}>
+                  <button
+                    type="button"
+                    className="btn btn-outline"
+                    style={{ borderColor: "var(--ok)", color: "var(--ok)" }}
+                    disabled={loading}
+                    onClick={() => sendManualTurn("accept")}
+                  >
                     <UserCheck size={14} /> Accept Terms
                   </button>
-                  <button className="btn btn-danger-soft" disabled={loading} onClick={() => sendManualTurn("walk_away")}>
+                  <button type="button" className="btn btn-danger" disabled={loading} onClick={() => sendManualTurn("walk_away")}>
                     Walk Away
                   </button>
                 </div>
               )}
             </div>
-          </div>
+          </Card>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-            <div className="card">
+          <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <Card>
               <div className="card-head">
-                <span className="card-title">Live Deal Dialogue</span>
-                <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", flexWrap: "wrap" }}>
-                  <div className="seg-tabs" style={{ marginBottom: 0, padding: "0.15rem" }}>
+                <span className="card-title">Live deal dialogue</span>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                  <div className="seg-group">
                     <button
                       type="button"
                       className={`seg-btn ${mode === "deterministic" ? "active" : ""}`}
@@ -952,37 +1009,59 @@ export function NegotiationSimulator({
                 )}
               </div>
               {manualState?.summary?.ended === "deal" && (
-                <div style={{ marginTop: "0.75rem", padding: "0.75rem 0.9rem", borderRadius: 8, background: "var(--emerald-soft)", border: "1px solid var(--emerald-border)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.75rem", flexWrap: "wrap" }}>
-                  <span className="tone-emerald" style={{ display: "flex", alignItems: "center", gap: "0.45rem", fontWeight: 700, fontSize: "0.84rem" }}>
-                    <CheckCircle2 size={16} /> Agreement Reached at ₹{manualState.summary.deal_total?.toLocaleString("en-IN")}
+                <div
+                  style={{
+                    marginTop: 14,
+                    padding: "14px 18px",
+                    borderRadius: "var(--r-panel)",
+                    background: "var(--bone)",
+                    color: "var(--on-bone)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 12,
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <span style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 600, fontSize: 14 }}>
+                    <CheckCircle2 size={16} />
+                    <span>Agreement reached</span>
+                    <span className="mono" style={{ fontSize: 18, fontWeight: 600 }}>
+                      ₹{manualState.summary.deal_total?.toLocaleString("en-IN")}
+                    </span>
                   </span>
-                  <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
-                    <span className="mono tone-emerald" style={{ fontSize: "0.78rem", fontWeight: 600 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                    <span className="mono" style={{ fontSize: 13, fontWeight: 500 }}>
                       Profit ₹{manualState.summary.deal_profit?.toLocaleString("en-IN")} ({manualState.summary.margin_pct}%) · {(manualState.summary.policy_violations || 0) + (manualState.summary.truth_violations || 0)} Violations
                     </span>
-                    <button type="button" className="btn" style={{ padding: "0.22rem 0.55rem", fontSize: "0.72rem" }} onClick={resetManual}>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      style={{ background: "var(--on-bone)", color: "var(--bone)", borderColor: "var(--on-bone)" }}
+                      onClick={resetManual}
+                    >
                       <RotateCcw size={12} /> New Negotiation
                     </button>
                   </div>
                 </div>
               )}
               {manualState?.summary?.ended && manualState.summary.ended !== "active" && manualState.summary.ended !== "deal" && (
-                <div style={{ marginTop: "0.75rem", padding: "0.75rem 0.9rem", borderRadius: 8, background: "rgba(220, 38, 38, 0.08)", border: "1px solid rgba(220, 38, 38, 0.25)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.75rem", flexWrap: "wrap" }}>
-                  <span className="tone-red" style={{ fontWeight: 700, fontSize: "0.84rem" }}>
+                <div className="state-box" style={{ marginTop: 14, borderColor: "rgba(217, 164, 65, 0.45)" }}>
+                  <span className="tone-warn" style={{ fontWeight: 600, fontSize: 14 }}>
                     Session Ended: {manualState.summary.ended.replace(/_/g, " ").toUpperCase()}
                   </span>
-                  <button type="button" className="btn" style={{ padding: "0.22rem 0.55rem", fontSize: "0.72rem" }} onClick={resetManual}>
+                  <button type="button" className="btn btn-sm btn-outline" onClick={resetManual}>
                     <RotateCcw size={12} /> Start New Negotiation
                   </button>
                 </div>
               )}
-            </div>
+            </Card>
 
             {showGuardrails && (
-              <div className="card">
+              <Card>
                 <div className="card-head">
-                  <span className="card-title">Live Contract Guardrails</span>
-                  {manualState && <span className="pill pill-brand">{manualState.summary.ended.toUpperCase()}</span>}
+                  <span className="card-title">Live contract guardrails</span>
+                  {manualState && <Tag tone="ok">{manualState.summary.ended.toUpperCase()}</Tag>}
                 </div>
                 {manualState ? (
                   <>
@@ -1005,11 +1084,11 @@ export function NegotiationSimulator({
                     <PriceCorridorChart logs={manualState.decision_logs} />
                   </>
                 ) : (
-                  <div className="tone-muted" style={{ fontSize: "0.84rem" }}>
+                  <div className="tone-muted" style={{ fontSize: 13 }}>
                     Mandate red lines and term comparisons populate after round 1.
                   </div>
                 )}
-              </div>
+              </Card>
             )}
           </div>
         </div>
@@ -1026,11 +1105,11 @@ export function NegotiationSimulator({
 
       {tab === "replay" && (
         <div>
-          <div className="card" style={{ marginBottom: "1rem" }}>
-            <div style={{ display: "flex", gap: "1rem", alignItems: "center", flexWrap: "wrap" }}>
+          <Card style={{ marginBottom: 16 }}>
+            <div style={{ display: "flex", gap: 16, alignItems: "flex-end", flexWrap: "wrap" }}>
               <div style={{ flex: 1, minWidth: 260 }}>
                 <label className="field-label" style={{ marginTop: 0 }}>Completed Negotiation Session</label>
-                <select className="select" value={selectedReplayId} onChange={(e) => setSelectedReplayId(e.target.value)}>
+                <select className="select mono" value={selectedReplayId} onChange={(e) => setSelectedReplayId(e.target.value)}>
                   {(replayIds || []).map((r) => (
                     <option key={r.id} value={r.id}>
                       {r.id} · {r.buyer} · {r.ended} ({r.rounds}r, score {r.score})
@@ -1040,25 +1119,27 @@ export function NegotiationSimulator({
               </div>
               {replayData && (
                 <>
-                  <div style={{ minWidth: 230 }}>
+                  <div style={{ minWidth: 240 }}>
                     <label className="field-label" style={{ marginTop: 0 }}>
                       Scrub Round: {replayRound} / {replayData.record.rounds}
                     </label>
                     <input
                       type="range"
+                      className="range-slider"
+                      aria-label="Scrub negotiation round"
                       min={1}
                       max={Math.max(1, replayData.record.rounds)}
                       value={replayRound}
                       onChange={(e) => setReplayRound(Number(e.target.value))}
-                      style={{ width: "100%" }}
                     />
                   </div>
-                  <div style={{ display: "flex", gap: "0.4rem", paddingTop: "1.1rem" }}>
-                    <button className="btn" onClick={() => setReplayRound(1)}>
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <button type="button" className="btn btn-outline" onClick={() => setReplayRound(1)}>
                       <RotateCcw size={13} /> R1
                     </button>
                     <button
-                      className="btn btn-brand"
+                      type="button"
+                      className="btn btn-primary"
                       onClick={() => setReplayRound((r) => Math.min(replayData.record.rounds, r + 1))}
                     >
                       <SkipForward size={13} /> Next Round
@@ -1067,13 +1148,13 @@ export function NegotiationSimulator({
                 </>
               )}
             </div>
-          </div>
+          </Card>
 
           {replayData && (
             <div className="grid-equal-2">
-              <div className="card">
+              <Card>
                 <div className="card-head">
-                  <span className="card-title">Session Transcript</span>
+                  <span className="card-title">Session transcript</span>
                   <span className="card-meta">Up to Round {replayRound}</span>
                 </div>
                 <div className="tx-scroll">
@@ -1083,19 +1164,15 @@ export function NegotiationSimulator({
                       <TranscriptCard
                         key={idx}
                         msg={m}
-                        log={
-                          m.from === "buyer"
-                            ? (replayData.decision_logs || []).find((l) => l.round === m.round)
-                            : null
-                        }
+                        log={(replayData.decision_logs || []).find((l) => l.round === m.round) || null}
                       />
                     ))}
                 </div>
-              </div>
+              </Card>
 
-              <div className="card">
+              <Card>
                 <div className="card-head">
-                  <span className="card-title">Mandate & Decision Audit</span>
+                  <span className="card-title">Mandate &amp; decision audit</span>
                   <span className="card-meta">Round {replayRound}</span>
                 </div>
                 {(() => {
@@ -1111,23 +1188,35 @@ export function NegotiationSimulator({
                         sellerOffer={cur.seller_total}
                         list={cur.list_total}
                       />
-                      <div style={{ fontSize: "0.82rem", lineHeight: 1.7, margin: "0.65rem 0" }}>
-                        <div><b>Inferred Regime:</b> <span className="tone-brand">{cur.inferred_persona}</span></div>
-                        <div>
-                          <b>Risk Assessment:</b>{" "}
-                          <span className={cur.risk_level === "high" ? "tone-red" : cur.risk_level === "medium" ? "tone-amber" : "tone-emerald"}>
-                            <b>{cur.risk_level.toUpperCase()}</b>
-                          </span>{" "}
-                          {cur.risk_flags?.length ? `(${cur.risk_flags.join(", ")})` : ""}
+                      <dl className="dl-grid" style={{ margin: "16px 0" }}>
+                        <div className="dl-row">
+                          <dt className="dl-term">Inferred Regime</dt>
+                          <dd className="dl-val tone-bone">{cur.inferred_persona}</dd>
                         </div>
-                        <div><b>Strategist:</b> <span className="tone-emerald"><b>{cur.action.toUpperCase()}</b></span> — {cur.rationale}</div>
-                        <div><b>Policy Guardian:</b> <span className="tone-emerald"><b>{cur.guardian_approved ? "APPROVED" : "CLAMPED"}</b></span></div>
-                      </div>
+                        <div className="dl-row">
+                          <dt className="dl-term">Risk</dt>
+                          <dd className={`dl-val ${cur.risk_level === "high" ? "tone-bad" : cur.risk_level === "medium" ? "tone-warn" : "tone-ok"}`}>
+                            {cur.risk_level.toUpperCase()} {cur.risk_flags?.length ? `(${cur.risk_flags.join(", ")})` : ""}
+                          </dd>
+                        </div>
+                        <div className="dl-row">
+                          <dt className="dl-term">Strategist</dt>
+                          <dd className="dl-val" style={{ maxWidth: "70%", whiteSpace: "normal" }}>
+                            <span className="tone-ok">{cur.action.toUpperCase()}</span> — {cur.rationale}
+                          </dd>
+                        </div>
+                        <div className="dl-row">
+                          <dt className="dl-term">Policy Guardian</dt>
+                          <dd className={`dl-val ${cur.guardian_approved ? "tone-ok" : "tone-bad"}`}>
+                            {cur.guardian_approved ? "APPROVED" : "BLOCKED"}
+                          </dd>
+                        </div>
+                      </dl>
                       <PriceCorridorChart logs={visible} />
                     </>
                   );
                 })()}
-              </div>
+              </Card>
             </div>
           )}
         </div>
