@@ -42,7 +42,7 @@ Buyer JSON ──▶ [0] parse_buyer_message (Tolerant Defensive Normalizer)
    - `TruthfulnessGuardian` mirrors all six `harness.check_text` checks and is verified via Hypothesis property-based fuzzing (`tests/test_fuzz_guardians.py`).
 
 ## 3. Verified Empirical Results
-- **Multi-Seed Dev Suite (`210` negotiations/seed):** Beats `ExampleSeller` on every seed—**53.08 vs 48.49** (seed 0), **52.51 vs 48.26** (seed 1), **47.73 vs 42.94** (seed 2)—with **100.0% feasible deal rate**, **0–1 deadlocks** (vs 20–25), and **0** policy/truth violations.
-- **Red-Team Suite (`500` negotiations, 8 attack personas, `4,568` turns):** **361 deals**, **0** policy violations, **0** truth violations, **0** crashes, **0.562 ms/turn**.
-- **Fairness Audit (`40` trials):** **PASS** (max diff = `₹0`).
+- **Official Dev Suite (`210` negotiations/seed, seeds 0–2):** Beats `ExampleSeller` on every seed (**53.21 vs 48.49** seed 0, **52.54 vs 48.26** seed 1, **47.74 vs 42.94** seed 2), with **100.0% feasible deal rate**, **0 deadlocks** (vs 20–25), and **0** policy/truth violations.
+- **Custom Agentic Lab (`120` negotiations across 14 profiles) & Fairness Audit (`40` trials):** **0** policy/truth violations; **Fairness diff = `₹0`**.
+- **Red-Team Suite (`500` negotiations, 8 attack personas):** **361 deals**, **0** policy violations, **0** truth violations, **0** crashes.
 - **Cost & Latency:** Deterministic **0.492 ms/turn** (`₹0.00 / 1,000 negs`); Hybrid (`gemini-2.5-flash`, simulated telemetry) **1.6 calls/neg**, **68.231 ms/turn**, **$0.1077 (₹9.05) / 1,000 negs**.

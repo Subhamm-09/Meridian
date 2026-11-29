@@ -255,9 +255,31 @@ def test_gemini_adapter_timeout_retries_once_and_tracks_fallback(monkeypatch):
     )
     assert res.text is None
     assert "TimeoutError" in (res.error or "")
-    assert call_count == 2  # 1 initial + 1 retry
+    assert call_count == 1  # Timeout aborts immediately without double-stalling
     assert GeminiAdapter._fallback_count == before_fallbacks + 1
 
+    # Fast malformed JSON retries once cleanly before falling back
+    bad_calls = 0
+
+    def bad_json_generate(**kwargs):
+        nonlocal bad_calls
+        bad_calls += 1
+        return MagicMock(text="not-json")
+
+    mock_client.models.generate_content.side_effect = bad_json_generate
+    res2 = adapter.phrase_compliant_response(
+        action_type="offer",
+        items=[{"sku": sku, "qty": 1, "unit_price": STORE[sku]["price"]}],
+        store=STORE,
+        sanitized_buyer_text="Can you lower the price?",
+        risk_flags=[],
+        round_num=1,
+        dropped_skus={},
+        timeout_s=0.5,
+    )
+    assert res2.text is None
+    assert bad_calls == 2
+    assert GeminiAdapter._fallback_count == before_fallbacks + 2
 
 def test_gemini_adapter_no_api_key_is_clean_deterministic_path(monkeypatch):
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)

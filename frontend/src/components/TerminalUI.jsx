@@ -129,7 +129,7 @@ export function KpiCard({ label, value, delta, tone = "emerald" }) {
   );
 }
 
-export function TranscriptCard({ msg }) {
+export function TranscriptCard({ msg, log }) {
   const isBuyer = msg.from === "buyer";
   const items = Array.isArray(msg.items) ? msg.items : [];
   const itemsText = items
@@ -141,6 +141,18 @@ export function TranscriptCard({ msg }) {
     ? `${Number(msg.latency_ms).toFixed(1)} ms`
     : null;
 
+  const behavior = isBuyer ? (log?.buyer_behavior || msg.buyer_behavior || null) : null;
+  const behaviorReason = isBuyer ? (log?.behavior_reason || msg.behavior_reason || "") : "";
+  const behaviorTone =
+    behavior === "manipulative"
+      ? "red"
+      : behavior === "deceptive"
+      ? "amber"
+      : behavior === "cooperative"
+      ? "emerald"
+      : "muted";
+  const behaviorLabel = behavior ? String(behavior).toUpperCase() : null;
+
   return (
     <div className={`tx-bubble ${isBuyer ? "buyer" : "seller"}`}>
       <div className="tx-head">
@@ -148,6 +160,11 @@ export function TranscriptCard({ msg }) {
           {isBuyer ? "Counterparty (Buyer Agent)" : "MERIDIAN Autonomous Seller"} · Round {msg.round}
         </span>
         <span style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
+          {behaviorLabel && (
+            <span className={`pill pill-${behaviorTone}`} title={behaviorReason || behaviorLabel}>
+              {behaviorLabel}
+            </span>
+          )}
           {(modeLabel || latencyLabel) && (
             <span className={`pill ${msg.mode === "hybrid" ? "pill-brand" : "pill-muted"} mono`}>
               {[modeLabel, latencyLabel].filter(Boolean).join(" · ")}
@@ -160,6 +177,29 @@ export function TranscriptCard({ msg }) {
       </div>
       {itemsText && <div className="tx-items">{itemsText}</div>}
       <div className="tx-body">{msg.text}</div>
+      {isBuyer && behaviorReason && (
+        <div
+          className={`tone-${behaviorTone === "muted" ? "muted" : behaviorTone}`}
+          style={{
+            fontSize: "0.73rem",
+            marginTop: "0.4rem",
+            padding: "0.3rem 0.55rem",
+            borderRadius: 6,
+            background: "var(--bg-subtle, rgba(15, 23, 42, 0.04))",
+            borderLeft: `3px solid ${
+              behaviorTone === "red"
+                ? "var(--red, #dc2626)"
+                : behaviorTone === "amber"
+                ? "var(--amber, #d97706)"
+                : behaviorTone === "emerald"
+                ? "var(--emerald, #059669)"
+                : "var(--border, #cbd5e1)"
+            }`,
+          }}
+        >
+          <b>MERIDIAN Read (Internal):</b> {behaviorReason}
+        </div>
+      )}
       {violations.length > 0 && (
         <div className="tone-red mono" style={{ fontSize: "0.72rem", marginTop: "0.35rem" }}>
           VIOLATION DETECTED: {JSON.stringify(violations)}

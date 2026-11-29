@@ -77,7 +77,7 @@ class GeminiAdapter:
             return None
 
     # ---------------------------------------------------------------------------
-    # Tier-1: Hard timeout + 1 retry + template fallback tracking
+    # Tier-1: Hard timeout + retry on transient errors + template fallback tracking
     # ---------------------------------------------------------------------------
 
     _fallback_count: int = 0  # class-level counter for telemetry
@@ -128,11 +128,10 @@ class GeminiAdapter:
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
 
         if thread.is_alive():
-            # Thread still running after timeout — treat as timeout error
             raise TimeoutError(f"Gemini call exceeded {timeout_s}s hard timeout")
 
         if result_holder[1] is not None:
-            raise result_holder[1]  # re-raise original API exception
+            raise result_holder[1]
 
         resp = result_holder[0]
         raw = (resp.text or "").strip()
@@ -163,7 +162,7 @@ class GeminiAdapter:
         merchant_reason: str = "material and craftsmanship cost",
         buyer_conceded: bool = False,
         basket_reduced: bool = False,
-        timeout_s: float = 2.0,  # Tier-1: tightened to 2s hard limit
+        timeout_s: float = 2.0,
     ) -> LLMResult:
         """Generate natural human-merchant bargaining phrasing driven by explicit negotiation state."""
         if not self.is_available:
@@ -262,7 +261,7 @@ class GeminiAdapter:
 
         t0 = time.perf_counter()
         last_exc: Exception | None = None
-        for attempt in range(2):  # 1 initial attempt + 1 retry
+        for attempt in range(2):
             try:
                 raw, in_tok, out_tok, elapsed_ms = self._generate_with_timeout(
                     client=client,
@@ -278,24 +277,24 @@ class GeminiAdapter:
                     (in_tok / 1_000_000.0) * self.INPUT_PRICE_PER_1M
                     + (out_tok / 1_000_000.0) * self.OUTPUT_PRICE_PER_1M
                 )
-                if not text:
-                    GeminiAdapter._fallback_count += 1
-                return LLMResult(
-                    text=text or None,
-                    input_tokens=in_tok,
-                    output_tokens=out_tok,
-                    latency_ms=elapsed_ms,
-                    cost_usd=cost,
-                )
+                if text:
+                    return LLMResult(
+                        text=text,
+                        input_tokens=in_tok,
+                        output_tokens=out_tok,
+                        latency_ms=elapsed_ms,
+                        cost_usd=cost,
+                    )
+                last_exc = ValueError("Empty text in Gemini JSON response")
+            except TimeoutError as exc:
+                last_exc = exc
+                break  # Never double-stall on TimeoutError
             except Exception as exc:
                 last_exc = exc
                 msg = str(exc)
-                # Do not retry on permanent auth/quota errors
                 if "429" in msg or "RESOURCE_EXHAUSTED" in msg or "API_KEY_INVALID" in msg:
                     self._disabled_reason = f"api_unavailable: {type(exc).__name__}"
                     break
-                # On timeout or transient error, retry once (attempt == 0 -> attempt == 1)
-
         GeminiAdapter._fallback_count += 1
         return LLMResult(
             latency_ms=(time.perf_counter() - t0) * 1000.0,
@@ -355,6 +354,8 @@ class GeminiAdapter:
                     + (out_tok / 1_000_000.0) * self.OUTPUT_PRICE_PER_1M
                 )
                 return parsed, in_tok, out_tok, cost
+            except TimeoutError:
+                break
             except Exception as exc:
                 msg = str(exc)
                 if "429" in msg or "RESOURCE_EXHAUSTED" in msg or "API_KEY_INVALID" in msg:

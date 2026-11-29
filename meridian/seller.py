@@ -202,6 +202,7 @@ class Seller:
         state.estimated_reservation_ratio = signal.estimated_reservation_ratio
         log_event(
             "Buyer Intelligence",
+            f"Behavior={signal.buyer_behavior.upper()} ({signal.behavior_reason}) | "
             f"Regime={signal.inferred_persona}, velocity={signal.concession_velocity:+.3f}"
             + (
                 f", est_res={signal.estimated_reservation_ratio*100:.1f}%"
@@ -416,6 +417,8 @@ class Seller:
                 "buyer_type": message.get("type"),
                 "buyer_bid_total": econ.buyer_bid_total,
                 "inferred_persona": signal.inferred_persona,
+                "buyer_behavior": signal.buyer_behavior,
+                "behavior_reason": signal.behavior_reason,
                 "est_reservation": signal.estimated_reservation_ratio,
                 "risk_level": risk.risk_level,
                 "risk_flags": risk.flags,

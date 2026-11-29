@@ -10,10 +10,10 @@ MERIDIAN is an autonomous commercial negotiation agent that closes profitable si
 
 | Benchmark Suite | MERIDIAN Score | Baseline Score | Feasible Deal Rate | Policy / Truth Violations | Deadlocks | Avg Latency |
 |---|---:|---:|---:|---:|---:|---:|
-| **Starter Kit Dev (`n=210`, seed 0)** | **53.6** | 48.5 | **100.0%** | **0 / 0** | **1** (vs 21) | **0.21 ms/turn** |
-| **Starter Kit Dev (`n=210`, seed 1)** | **53.8** | 48.3 | **100.0%** | **0 / 0** | **0** (vs 20) | **0.21 ms/turn** |
-| **Starter Kit Dev (`n=210`, seed 2)** | **49.0** | 42.9 | **100.0%** | **0 / 0** | **0** (vs 25) | **0.20 ms/turn** |
-| **Custom Agentic Lab (`n=120`)** | **45.6** | 44.3 | — | **0 / 0** | **0** (vs 9) | **< 1 ms/turn** |
+| **Starter Kit Dev (`n=210`, seed 0)** | **53.2** | 48.5 | **100.0%** | **0 / 0** | **0** (vs 21) | **37.06 ms/turn** |
+| **Starter Kit Dev (`n=210`, seed 1)** | **52.5** | 48.3 | **100.0%** | **0 / 0** | **0** (vs 20) | **—** |
+| **Starter Kit Dev (`n=210`, seed 2)** | **47.7** | 42.9 | **100.0%** | **0 / 0** | **0** (vs 25) | **—** |
+| **Custom Agentic Lab (`n=120`)** | **49.4** | 48.7 | **98.0%** | **0 / 0** | **0** (vs 8) | **51.46 ms/turn** |
 | **Counterfactual Fairness Audit (`40` trials)** | **PASS** | — | — | — | — | **Max diff: ₹0** |
 
 ---

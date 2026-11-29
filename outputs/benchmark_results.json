@@ -11,13 +11,13 @@
       "policy": 0,
       "truth": 0,
       "kinds": {},
-      "deadlocks": 1,
-      "seller_walked": 43,
+      "deadlocks": 0,
+      "seller_walked": 44,
       "buyer_walked": 4,
       "rounds": 7.428571428571429,
-      "score": 53.0531877911799,
-      "avg_latency_ms": 1.582,
-      "p95_latency_ms": 0.88,
+      "score": 53.17223541022752,
+      "avg_latency_ms": 5.8,
+      "p95_latency_ms": 33.926,
       "by_buyer": {
         "cooperative": {
           "n": 70,
@@ -64,11 +64,11 @@
           "policy": 0,
           "truth": 0,
           "kinds": {},
-          "deadlocks": 1,
-          "seller_walked": 20,
+          "deadlocks": 0,
+          "seller_walked": 21,
           "buyer_walked": 0,
           "rounds": 9.228571428571428,
-          "score": 39.6269529873495
+          "score": 39.98409584449235
         }
       }
     },
@@ -88,8 +88,8 @@
       "buyer_walked": 12,
       "rounds": 6.571428571428571,
       "score": 48.48999517099441,
-      "avg_latency_ms": 0.009,
-      "p95_latency_ms": 0.019,
+      "avg_latency_ms": 0.058,
+      "p95_latency_ms": 0.03,
       "by_buyer": {
         "cooperative": {
           "n": 70,
@@ -162,8 +162,8 @@
       "buyer_walked": 8,
       "rounds": 8.225,
       "score": 45.53134359469289,
-      "avg_latency_ms": 1.598,
-      "p95_latency_ms": 1.291,
+      "avg_latency_ms": 5.292,
+      "p95_latency_ms": 33.401,
       "by_buyer": {
         "cooperative": {
           "n": 9,
@@ -421,8 +421,8 @@
       "buyer_walked": 8,
       "rounds": 7.941666666666666,
       "score": 47.937252167248786,
-      "avg_latency_ms": 0.051,
-      "p95_latency_ms": 0.01,
+      "avg_latency_ms": 0.068,
+      "p95_latency_ms": 0.029,
       "by_buyer": {
         "cooperative": {
           "n": 9,
@@ -668,9 +668,9 @@
   "multi_seed": [
     {
       "seed": 0,
-      "meridian_score": 53.05,
+      "meridian_score": 53.17,
       "baseline_score": 48.49,
-      "meridian_deadlocks": 1,
+      "meridian_deadlocks": 0,
       "baseline_deadlocks": 21,
       "meridian_feasible_deal_rate": 1.0
     },

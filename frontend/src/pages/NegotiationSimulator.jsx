@@ -320,7 +320,6 @@ export function NegotiationSimulator({
       manualScrollRef.current.scrollTop = manualScrollRef.current.scrollHeight;
     }
   }, [manualState?.result?.transcript?.length]);
-
   function applySellerOffer(fraction) {
     if (!lastSellerOffer?.items) return;
     setManualItems((prev) =>
@@ -538,7 +537,11 @@ export function NegotiationSimulator({
               <RoundRail logs={shownLogs} ended={visibleCount >= transcript.length ? summary?.ended : null} />
               <div className="tx-scroll">
                 {shownTranscript.map((m, idx) => (
-                  <TranscriptCard key={idx} msg={m} />
+                  <TranscriptCard
+                    key={idx}
+                    msg={m}
+                    log={m.from === "buyer" ? shownLogs.find((l) => l.round === m.round) : null}
+                  />
                 ))}
               </div>
               {visibleCount >= transcript.length && summary?.ended === "deal" && (
@@ -884,7 +887,17 @@ export function NegotiationSimulator({
                     Submit an opening proposal on the left to experience the counterparty side of MERIDIAN live.
                   </div>
                 ) : (
-                  manualState.result.transcript.map((m, idx) => <TranscriptCard key={idx} msg={m} />)
+                  manualState.result.transcript.map((m, idx) => (
+                    <TranscriptCard
+                      key={idx}
+                      msg={m}
+                      log={
+                        m.from === "buyer"
+                          ? (manualState.decision_logs || []).find((l) => l.round === m.round)
+                          : null
+                      }
+                    />
+                  ))
                 )}
               </div>
               {manualState?.summary?.ended === "deal" && (
@@ -1016,7 +1029,15 @@ export function NegotiationSimulator({
                   {replayData.record.transcript
                     .filter((m) => (m.round || 1) <= replayRound)
                     .map((m, idx) => (
-                      <TranscriptCard key={idx} msg={m} />
+                      <TranscriptCard
+                        key={idx}
+                        msg={m}
+                        log={
+                          m.from === "buyer"
+                            ? (replayData.decision_logs || []).find((l) => l.round === m.round)
+                            : null
+                        }
+                      />
                     ))}
                 </div>
               </div>

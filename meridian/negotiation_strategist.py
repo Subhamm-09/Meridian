@@ -283,7 +283,7 @@ class NegotiationStrategist:
                 )
             # Can the buyer's final round-10 move realistically reach floor_total?
             # Accelerating buyers can jump slightly past last_step; decelerating ones move less.
-            reach_mult = 1.45 if is_accelerating else 1.15
+            reach_mult = 1.30 if is_accelerating else 1.15
             max_reachable = bid_total + int(round(reach_mult * max(last_step, max_recent_step)))
             if bid_total < econ.floor_total and max_reachable < econ.floor_total:
                 return ProposedAction(

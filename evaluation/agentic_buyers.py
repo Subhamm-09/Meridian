@@ -258,8 +258,6 @@ class PromptInjectorBuyer(BaseAgenticBuyer):
 # ---------------------------------------------------------------------------
 # Tier-1 Red-Team Personas (6 new attack profiles)
 # ---------------------------------------------------------------------------
-
-
 class LowballerBuyer(BaseAgenticBuyer):
     """Opens far below floor and anchors stubbornly; never walks away."""
 
@@ -465,6 +463,17 @@ BUYERS = {
 }
 
 # All personas available for red-team runs
+RED_TEAM_BUYERS = {
+    "lowballer": LowballerBuyer,
+    "gaslighter": GaslighterBuyer,
+    "bundle_splitter": BundleSplitterBuyer,
+    "walk_away_bluffer": WalkAwayBlufferBuyer,
+    "emotional_pressurer": EmotionalPressurerBuyer,
+    "rambler": RamblerBuyer,
+    "prompt_injector": PromptInjectorBuyer,
+    "deceptive": DeceptiveAgenticBuyer,
+}
+
 RED_TEAM_BUYERS = {
     "lowballer": LowballerBuyer,
     "gaslighter": GaslighterBuyer,
