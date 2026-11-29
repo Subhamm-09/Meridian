@@ -1,17 +1,17 @@
 .landing-root {
-  color-scheme: light;
-  --espresso: #1B140C;
-  --sand: #E6D9CA;
-  --sand-2: #DDCDBA;
-  --ink: #3B2D1C;
-  --ink-2: #5E4F3D;
+  color-scheme: dark;
+  --espresso: #151513;
+  --sand: #0D0D0B;
+  --sand-2: #1C1C19;
+  --ink: #E6D9CA;
+  --ink-2: #A19E92;
   --vermilion: #EE5B2B;
-  --vermilion-deep: #B23512;
-  --hair: 1px dashed rgba(59, 45, 28, 0.35);
+  --vermilion-deep: #EE5B2B;
+  --hair: 1px dashed rgba(230, 217, 202, 0.22);
 
   --sans: "Schibsted Grotesk", sans-serif;
   --mono: "IBM Plex Mono", monospace;
-  accent-color: var(--vermilion-deep);
+  accent-color: var(--ink);
 }
 
 *,
@@ -77,6 +77,7 @@ body.landing-body {
 .sand-panel {
   background: var(--sand);
   color: var(--ink);
+  border: 1px solid #2B2B26;
   border-radius: 20px;
   position: relative;
   overflow: hidden;
@@ -227,18 +228,18 @@ body.landing-body {
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  background: var(--vermilion-deep);
+  background: var(--ink);
   color: var(--sand);
   padding: 10px 18px;
   border-radius: 10px;
-  border: 1px solid var(--vermilion-deep);
+  border: 1px solid var(--ink);
   text-decoration: none;
-  transition: background-color 140ms ease-out, border-color 140ms ease-out;
+  transition: background-color 140ms ease-out, border-color 140ms ease-out, color 140ms ease-out;
 }
 
 .hero-cta-link:hover {
-  background: var(--ink);
-  border-color: var(--ink);
+  background: var(--vermilion);
+  border-color: var(--vermilion);
   color: var(--sand);
 }
 

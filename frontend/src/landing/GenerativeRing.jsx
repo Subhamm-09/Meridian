@@ -22,7 +22,7 @@ export function GenerativeRing() {
     const reducedMotion =
       window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    const GREY = [140, 127, 114]; // #8C7F72
+    const GREY = [180, 168, 152]; // warm beige-grey on black
     const VERMILION = [238, 91, 43]; // #EE5B2B
     const STROKES = 140;
     const REV_MS = 90000;
