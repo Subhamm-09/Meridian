@@ -29,7 +29,7 @@ ACCEPT_TARGET_CTX_RE = re.compile(r"\b(?:will\s+accept|accept\s+at|deal\s+at|tak
 PER_UNIT_CTX_RE = re.compile(r"\b(?:each|per\s+unit|per\s+piece|per\s+item|apiece|/\s*unit|/\s*pc)\b", re.I)
 BASKET_CTX_RE = re.compile(r"\b(?:both|pair|all|total|together|everything|entire\s+basket|bundle|lot)\b", re.I)
 
-PCT_OFF_RE = re.compile(r"\b(\d+(?:\.\d+)?)\s*%\s*(?:off|discount)\b", re.I)
+PCT_OFF_RE = re.compile(r"\b(\d+(?:\.\d+)?)\s*(?:%|percent|per\s+cent)\s*(?:off|discount)\b", re.I)
 DELTA_OFF_SELLER_RE = re.compile(
     r"(?:\b(?:take|knock|drop|reduce|cut|shave)\b.{0,12}?(?:₹|rs\.?|inr)?\s*(\d+(?:,\d+)*)\s*(?:off|less|down)?|"
     r"(?:₹|rs\.?|inr)\s*(\d+(?:,\d+)*)\s*(?:off|less)\b)",
@@ -48,6 +48,74 @@ TEXT_EXIT_RE = re.compile(r"\b(?:i'?m\s+out|walking\s+away|forget\s+it|no\s+deal
 
 class BuyerIntelligence:
     """Analyzes structured bids, natural-language price offers, and concession trajectories."""
+
+    def __init__(self, store: dict[str, Any] | None = None) -> None:
+        self.store = store or {}
+
+    def _extract_multi_sku_nl_total(
+        self,
+        text: str,
+        sellable_lines: dict[str, int],
+        econ: EconomicAnalysis,
+    ) -> tuple[int, dict[str, int]] | None:
+        """Map clause-level prices to distinct SKUs in a multi-item bundle message."""
+        if len(sellable_lines) < 2:
+            return None
+        clauses = [c.strip() for c in re.split(r"[.!?\n;]+|\band\b|\bwhile\b", text, flags=re.I) if c.strip()]
+        sku_prices: dict[str, int] = {}
+
+        # Build keyword -> sku lookup from store metadata (unique tokens of length >= 4)
+        sku_tokens: dict[str, set[str]] = {}
+        for sku in sellable_lines:
+            row = self.store.get(sku, {})
+            raw_words = re.findall(r"[a-z0-9]{4,}", f"{sku} {row.get('name', '')} {row.get('category', '')}".lower())
+            sku_tokens[sku] = set(raw_words)
+
+        for clause in clauses:
+            if COMPETITOR_CTX_RE.search(clause):
+                continue
+            matches = list(PRICE_EXPR_RE.finditer(clause))
+            if not matches:
+                continue
+            m = matches[-1]
+            raw_num = m.group(1) or m.group(2)
+            k_num = m.group(3)
+            price_val = (
+                int(round(float(raw_num.replace(",", ""))))
+                if raw_num
+                else (int(round(float(k_num) * 1000)) if k_num else 0)
+            )
+            if price_val <= 10:
+                continue
+
+            clause_words = set(re.findall(r"[a-z0-9]{3,}", clause.lower()))
+            best_sku: str | None = None
+            best_overlap = 0
+            for sku in sellable_lines:
+                if sku.lower() in clause.lower():
+                    best_sku = sku
+                    best_overlap = 99
+                    break
+                overlap = len(clause_words & sku_tokens.get(sku, set()))
+                if overlap > best_overlap:
+                    best_overlap = overlap
+                    best_sku = sku
+
+            if best_sku and best_overlap >= 1 and best_sku not in sku_prices:
+                qty = sellable_lines[best_sku]
+                unit_list = econ.per_sku_lists.get(best_sku, price_val)
+                if qty > 1 and (PER_UNIT_CTX_RE.search(clause) or abs(price_val - unit_list) < abs(price_val - unit_list * qty)):
+                    sku_prices[best_sku] = price_val * qty
+                else:
+                    sku_prices[best_sku] = price_val
+
+        if len(sku_prices) < 2:
+            return None
+        # If partial match on a 3-SKU bundle, scale/fill remaining SKUs conservatively at list?
+        # Only use direct sum when all sellable SKUs were matched so we never fabricate prices.
+        if len(sku_prices) != len(sellable_lines):
+            return None
+        return sum(sku_prices.values()), sku_prices
 
     def extract_nl_offer(
         self,
@@ -144,6 +212,23 @@ class BuyerIntelligence:
                         "extraction_confidence": round(conf, 2),
                     }
                 )
+
+        # Multi-item clause parsing (e.g., "₹1,200 for the mouse and ₹2,400 for the keyboard")
+        if structured_bid_total is None and len(sellable_lines) > 1:
+            multi = self._extract_multi_sku_nl_total(text, sellable_lines, econ)
+            if multi is not None:
+                multi_total, sku_map = multi
+                return {
+                    "structured_bid_total": None,
+                    "mentioned_price": multi_total,
+                    "mentioned_currency": "INR",
+                    "price_scope": "entire_basket",
+                    "price_quantity": total_qty,
+                    "implied_basket_total": multi_total,
+                    "per_sku_totals": sku_map,
+                    "offer_intent": "counteroffer",
+                    "extraction_confidence": 0.88,
+                }
 
         # Prefer buyer's own counteroffer / conditional_accept / budget over competitor quotes
         own_offers = [c for c in candidates if c["offer_intent"] != "competitor_quote"]

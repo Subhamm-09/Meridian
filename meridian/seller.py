@@ -31,7 +31,7 @@ class Seller:
         self.engine = EconomicEngine(store, policy)
         self.guardian = PolicyGuardian(store, policy, self.engine)
         self.defence = AdversarialDefence(store)
-        self.buyer_intel = BuyerIntelligence()
+        self.buyer_intel = BuyerIntelligence(store=self.store)
         self.strategist = NegotiationStrategist(self.engine, policy)
         self.llm = GeminiAdapter(mode=mode)
         self.conversational_llm = conversational_llm
@@ -157,12 +157,18 @@ class Seller:
             + (f", Bid=₹{econ.buyer_bid_total:,}" if econ.buyer_bid_total is not None else ""),
         )
 
-        # Detect if buyer explicitly rejected our prior floor offer
+        # Detect if buyer stalled or dropped after our prior floor offer (still climbing = not rejected)
+        prev_bid_total = (
+            state.buyer_bid_history[-1].get("total")
+            if state.buyer_bid_history
+            else None
+        )
         if (
             state.floor_offered_round is not None
             and message.get("type") == "counter"
             and econ.buyer_bid_total is not None
             and econ.buyer_bid_total < econ.floor_total
+            and (prev_bid_total is None or econ.buyer_bid_total <= prev_bid_total)
         ):
             state.floor_rejected = True
 

@@ -130,9 +130,11 @@ class NegotiationStrategist:
         if r == 9 and z is not None and z >= 0.0:
             alpha = min(alpha, 0.04)
 
-        # Cooperative round-5/6 safety: ensure impatient buyers don't walk at round 6
-        if r == 5 and signal.concession_velocity > 0 and z is not None and -0.05 <= z < 0.30:
-            alpha = min(alpha, 0.30)
+        # Cooperative round-4/5/6 safety: ensure short-deadline / impatient buyers don't walk at round 5-6
+        if r == 4 and signal.concession_velocity > 0 and z is not None and z >= -0.10 and cum_gain >= 0.045 * (r - 1):
+            alpha = min(alpha, 0.32)
+        if r == 5 and signal.concession_velocity > 0 and z is not None and -0.15 <= z < 0.30:
+            alpha = min(alpha, 0.24 if cum_gain >= 0.045 * (r - 1) else 0.30)
         if r == 6 and z is not None and z >= -0.10 and opening_z is not None and opening_z >= 0.0:
             alpha = min(alpha, 0.10)
 
@@ -209,10 +211,15 @@ class NegotiationStrategist:
             if r >= self.max_rounds:
                 accept_threshold = econ.floor_total
             elif r == self.max_rounds - 1:
+                has_prior_gain = cum_gain > 0.01
                 accept_threshold = (
-                    econ.floor_total
-                    if last_step <= 0
-                    else min(target_total, econ.floor_total + int(0.08 * surplus))
+                    min(target_total, econ.floor_total + int(0.05 * surplus))
+                    if (last_step <= 0 and has_prior_gain)
+                    else (
+                        econ.floor_total
+                        if last_step <= 0
+                        else min(target_total, econ.floor_total + int(0.08 * surplus))
+                    )
                 )
             elif r >= 6 and signal.concession_velocity <= 0.015:
                 accept_threshold = max(econ.floor_total, int(round(0.96 * target_total)))

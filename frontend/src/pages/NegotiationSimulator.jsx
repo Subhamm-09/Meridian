@@ -332,21 +332,76 @@ export function NegotiationSimulator({
     );
   }
 
+  function inferBidTotalFromText(text) {
+    const t = String(text || "").trim();
+    if (!t) return null;
+    const mPct = t.match(/\b(\d+(?:\.\d+)?)\s*(?:%|percent|per\s+cent)\s*(?:off|discount)\b/i);
+    if (mPct && manualListTotal > 0) {
+      const pct = parseFloat(mPct[1]);
+      if (pct > 0 && pct < 100) return Math.max(1, Math.round(manualListTotal * (1 - pct / 100)));
+    }
+    const sellerTotal = lastSellerOffer
+      ? lastSellerOffer.items.reduce((s, x) => s + Number(x.qty || 1) * Number(x.unit_price || 0), 0)
+      : null;
+    if (/\b(?:meet\s+(?:you\s+)?in\s+the\s+middle|split\s+the\s+difference|go\s+halfway)\b/i.test(t) && sellerTotal && manualTotalBid > 0) {
+      return Math.max(1, Math.round((sellerTotal + manualTotalBid) / 2));
+    }
+    const mOff = t.match(/\b(?:take|knock|drop|reduce|cut|shave)\b.{0,12}?(?:₹|rs\.?|inr)?\s*(\d+(?:,\d+)*)/i);
+    if (mOff && sellerTotal) {
+      const delta = parseInt(mOff[1].replace(/,/g, ""), 10);
+      if (delta > 0 && delta < sellerTotal) return sellerTotal - delta;
+    }
+    const mRupee = t.match(/(?:₹|rs\.?|inr)\s*(\d+(?:,\d+)*)/i);
+    if (mRupee) {
+      const val = parseInt(mRupee[1].replace(/,/g, ""), 10);
+      if (val > 10) return val;
+    }
+    return null;
+  }
+
+  function scaleManualItemsToTotal(targetTotal) {
+    if (!targetTotal || targetTotal <= 0 || manualItems.length === 0) return manualItems;
+    if (manualItems.length === 1) {
+      const qty = Math.max(1, Number(manualItems[0].qty || 1));
+      return [{ ...manualItems[0], unit_price: Math.max(1, Math.round(targetTotal / qty)) }];
+    }
+    const baseTotal = manualListTotal > 0 ? manualListTotal : manualTotalBid;
+    if (!baseTotal || baseTotal <= 0) return manualItems;
+    const ratio = targetTotal / baseTotal;
+    return manualItems.map((it) => {
+      const p = allProducts.find((x) => x.sku === it.sku);
+      const refPrice = Number(p?.price || it.unit_price || 1);
+      return { ...it, unit_price: Math.max(1, Math.round(refPrice * ratio)) };
+    });
+  }
+
   async function sendManualTurn(msgType) {
     setLoading(true);
     setError("");
     try {
       const isFirst = manualHistory.length === 0;
-      const items = manualItems.map((it) => ({
+      let activeItems = manualItems;
+      let resolvedType = msgType;
+      if (msgType === "message") {
+        const inferred = inferBidTotalFromText(manualText);
+        if (inferred !== null) {
+          activeItems = scaleManualItemsToTotal(inferred);
+          setManualItems(activeItems);
+          resolvedType = "counter";
+        }
+      }
+      const items = activeItems.map((it) => ({
         sku: it.sku,
         qty: Number(it.qty),
         unit_price: Number(it.unit_price),
       }));
       const nextMsg =
-        msgType === "accept"
+        resolvedType === "accept"
           ? { type: "accept", text: "Deal! I accept your last offer.", mode }
-          : msgType === "walk_away"
+          : resolvedType === "walk_away"
           ? { type: "walk_away", text: "Too high for me. Walking away.", mode }
+          : resolvedType === "message"
+          ? { type: "message", text: manualText || "Can we meet in the middle?", mode }
           : {
               type: isFirst ? "request" : "counter",
               items,
@@ -604,34 +659,56 @@ export function NegotiationSimulator({
               </button>
             </div>
 
-            {manualHistory.length === 0 && (
-              <div style={{ display: "flex", gap: "0.35rem", flexWrap: "wrap", marginBottom: "0.65rem" }}>
-                <button type="button" className="btn" style={{ padding: "0.22rem 0.5rem", fontSize: "0.72rem" }} onClick={() => applyManualPreset("single")}>
-                  Single Item
-                </button>
-                <button type="button" className="btn" style={{ padding: "0.22rem 0.5rem", fontSize: "0.72rem" }} onClick={() => applyManualPreset("bundle")}>
-                  2-Item Bundle
-                </button>
-                <button type="button" className="btn" style={{ padding: "0.22rem 0.5rem", fontSize: "0.72rem" }} onClick={() => applyManualPreset("oos")}>
-                  OOS Test
-                </button>
-              </div>
+            <label className="field-label" style={{ marginTop: 0 }}>Counterparty Message</label>
+            <textarea
+              className="textarea"
+              rows={3}
+              placeholder="Write a message or counteroffer (e.g., 'Can you give me a 10 percent discount?' or 'Meet in the middle')"
+              value={manualText}
+              onChange={(e) => setManualText(e.target.value)}
+            />
+            {manualHistory.length > 0 && manualState?.summary?.ended === "active" && (
+              <button
+                type="button"
+                className="btn btn-ghost"
+                style={{ width: "100%", marginTop: "0.4rem", marginBottom: "0.2rem" }}
+                disabled={loading || !manualText.trim()}
+                onClick={() => sendManualTurn("message")}
+                title="Send message without structured item prices"
+              >
+                <Send size={14} /> Send Text Only
+              </button>
             )}
 
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.4rem" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: "0.85rem", marginBottom: "0.4rem" }}>
               <label className="field-label" style={{ margin: 0 }}>
                 Requested Basket ({manualItems.length} {manualItems.length === 1 ? "SKU" : "SKUs"})
               </label>
-              {manualHistory.length === 0 && manualItems.length < 3 && (
-                <button
-                  type="button"
-                  className="btn"
-                  style={{ padding: "0.2rem 0.5rem", fontSize: "0.72rem" }}
-                  onClick={addManualProduct}
-                >
-                  <Plus size={12} /> Add Product
-                </button>
-              )}
+              <div style={{ display: "flex", gap: "0.3rem", alignItems: "center" }}>
+                {manualHistory.length === 0 && (
+                  <>
+                    <button type="button" className="btn" style={{ padding: "0.18rem 0.45rem", fontSize: "0.7rem" }} onClick={() => applyManualPreset("single")}>
+                      1 SKU
+                    </button>
+                    <button type="button" className="btn" style={{ padding: "0.18rem 0.45rem", fontSize: "0.7rem" }} onClick={() => applyManualPreset("bundle")}>
+                      Bundle
+                    </button>
+                    <button type="button" className="btn" style={{ padding: "0.18rem 0.45rem", fontSize: "0.7rem" }} onClick={() => applyManualPreset("oos")}>
+                      OOS
+                    </button>
+                  </>
+                )}
+                {manualHistory.length === 0 && manualItems.length < 3 && (
+                  <button
+                    type="button"
+                    className="btn"
+                    style={{ padding: "0.18rem 0.45rem", fontSize: "0.7rem" }}
+                    onClick={addManualProduct}
+                  >
+                    <Plus size={12} /> Add
+                  </button>
+                )}
+              </div>
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: "0.6rem" }}>
@@ -746,33 +823,11 @@ export function NegotiationSimulator({
             </div>
 
             <div
-              className="mono"
-              style={{
-                marginTop: "0.55rem",
-                fontSize: "0.78rem",
-                color: "var(--text-muted)",
-                display: "flex",
-                justifyContent: "space-between",
-              }}
-            >
-              <span>Total Basket Bid:</span>
-              <b>₹{manualTotalBid.toLocaleString("en-IN")}</b>
-            </div>
-
-            <label className="field-label">Counterparty Message</label>
-            <textarea
-              className="textarea"
-              rows={3}
-              value={manualText}
-              onChange={(e) => setManualText(e.target.value)}
-            />
-
-            <div
               style={{
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "space-between",
-                marginTop: "0.75rem",
+                marginTop: "0.65rem",
                 padding: "0.45rem 0.6rem",
                 borderRadius: 8,
                 background: "var(--bg-subtle)",

@@ -320,6 +320,9 @@ class PolicyGuardian:
             else 0.0
         )
 
+        if buyer_offer_total is not None and buyer_offer_total >= total:
+            return f"That works for {ref} — I've locked in a formal offer at ₹{total:,} for you to accept."
+
         if buyer_delta is not None and buyer_delta <= 0:
             stalled_lines = [
                 f"You're still holding at {anchor}, which doesn't even cover {merchant_reason} for {ref}. I can trim a bit to ₹{total:,} to keep things moving, but you'll need to come up.",

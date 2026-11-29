@@ -165,6 +165,10 @@ def test_offline_nl_relative_and_semantic_fallbacks():
     assert pct is not None
     assert pct["implied_basket_total"] == int(round(econ.list_total * 0.80))
 
+    pct_words = bi.extract_nl_offer("Can you give me a 10 percent discount?", lines, econ, None)
+    assert pct_words is not None
+    assert pct_words["implied_basket_total"] == int(round(econ.list_total * 0.90))
+
     delta_off = bi.extract_nl_offer("Take ₹200 off your price.", lines, econ, None, last_seller_total=5000)
     assert delta_off is not None
     assert delta_off["implied_basket_total"] == 4800
@@ -188,3 +192,18 @@ def test_offline_nl_relative_and_semantic_fallbacks():
     exit_cue = bi.extract_nl_offer("Forget it, I'm out.", lines, econ, None)
     assert exit_cue is not None
     assert exit_cue["offer_intent"] == "exit_cue"
+
+    skus2 = [s for s, r in store.items() if r["stock"] >= 2][:2]
+    bi_store = BuyerIntelligence(store=store)
+    lines2 = {skus2[0]: 1, skus2[1]: 1}
+    econ2 = engine.analyze_basket(lines2)
+    p0 = int(store[skus2[0]]["price"] * 0.85)
+    p1 = int(store[skus2[1]]["price"] * 0.85)
+    multi = bi_store.extract_nl_offer(
+        f"I can pay ₹{p0:,} for {skus2[0]} and ₹{p1:,} for {skus2[1]}.",
+        lines2,
+        econ2,
+        None,
+    )
+    assert multi is not None
+    assert multi["implied_basket_total"] == p0 + p1
