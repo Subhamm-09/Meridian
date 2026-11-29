@@ -474,7 +474,7 @@ export function NegotiationSimulator({
         kicker="DUAL-SIDED DEAL ROOM · LIVE PORTAL"
         title="Deal room & replay"
         subtitle="Run automated counterparties, negotiate live in the portal, or replay past deals."
-        badge={tab === "live" ? "AUTOMATED" : tab === "manual" ? "COUNTERPARTY PORTAL" : tab === "audit" ? "PIPELINE AUDIT" : "AUDIT REPLAY"}
+        badge={tab === "live" ? "AUTOMATED" : tab === "manual" ? "PLAY AS BUYER" : tab === "audit" ? "PIPELINE AUDIT" : "AUDIT REPLAY"}
         badgeTone="ok"
       />
 
@@ -483,7 +483,7 @@ export function NegotiationSimulator({
           Automated Negotiation
         </button>
         <button type="button" role="tab" aria-selected={tab === "manual"} className={`text-tab ${tab === "manual" ? "active" : ""}`} onClick={() => setTab("manual")}>
-          Counterparty Portal
+          Play as Buyer
         </button>
         <button type="button" role="tab" aria-selected={tab === "replay"} className={`text-tab ${tab === "replay" ? "active" : ""}`} onClick={() => setTab("replay")}>
           Replay Completed Deal
@@ -712,7 +712,7 @@ export function NegotiationSimulator({
         <div className="grid-portal">
           <Card>
             <div className="card-head">
-              <span className="card-title">Counterparty offer portal</span>
+              <span className="card-title">Buyer offer controls</span>
               <button type="button" className="btn btn-sm btn-outline" onClick={resetManual}>
                 <RotateCcw size={12} /> Reset
               </button>

@@ -23,7 +23,7 @@ const NAV_ITEMS = [
     about: "Interactive negotiation workspace across four modes.",
     holds: [
       "Automated scripted & agentic runs",
-      "Live Counterparty Portal & text-only NL",
+      "Live Play as Buyer & text-only NL",
       "Round scrubber & 5-stage Pipeline Audit",
     ],
   },
