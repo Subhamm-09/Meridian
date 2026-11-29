@@ -332,3 +332,330 @@ body.landing-body {
   .hero-vline { display: none; }
   .hero-nav-hide-sm { display: none; }
 }
+
+/* Scroll Reveal */
+.reveal-panel {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 500ms ease-out, transform 500ms ease-out;
+}
+
+.reveal-panel.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.reveal-stagger {
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 420ms ease-out, transform 420ms ease-out;
+}
+
+.reveal-panel.is-visible .reveal-stagger {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Shared Section Layout */
+.section-pad {
+  padding: 56px 40px;
+}
+
+.section-heading {
+  margin: 0;
+  font-family: var(--sans);
+  font-weight: 500;
+  font-size: clamp(32px, 3.6vw, 52px);
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+}
+
+/* Section 2: The Problem */
+.problem-grid {
+  display: grid;
+  grid-template-columns: 38% 62%;
+}
+
+.problem-left {
+  padding: 48px 36px;
+  border-right: var(--hair);
+}
+
+.problem-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.problem-row {
+  padding: 32px 40px;
+  border-bottom: var(--hair);
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 16px;
+}
+
+.problem-row:last-child {
+  border-bottom: none;
+}
+
+.problem-claim {
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  margin: 0 0 8px 0;
+}
+
+.problem-answer {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+/* Section 3: How It Works */
+.how-track {
+  position: relative;
+  border-top: var(--hair);
+  border-bottom: var(--hair);
+  margin-top: 28px;
+}
+
+.how-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.how-cell {
+  padding: 28px 24px;
+  border-right: var(--hair);
+  position: relative;
+}
+
+.how-cell:last-child {
+  border-right: none;
+}
+
+.how-tick {
+  position: absolute;
+  top: -5px;
+  left: 24px;
+  width: 1px;
+  height: 9px;
+  background: var(--ink);
+}
+
+.how-name {
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  margin: 10px 0 8px 0;
+  color: var(--ink);
+}
+
+.how-detail {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+/* Section 4: Proof Strip */
+.proof-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  border-top: var(--hair);
+  border-bottom: var(--hair);
+  margin-top: 24px;
+}
+
+.proof-cell {
+  padding: 28px 20px;
+  border-right: var(--hair);
+}
+
+.proof-cell:last-child {
+  border-right: none;
+}
+
+.proof-num {
+  font-family: var(--mono);
+  font-size: clamp(44px, 4.5vw, 84px);
+  line-height: 1;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.proof-tail {
+  opacity: 0.35;
+}
+
+.proof-caption {
+  margin-top: 10px;
+  font-family: var(--mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-2);
+  line-height: 1.45;
+}
+
+/* Section 5: Bluff Typographic Transcript */
+.bluff-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: var(--hair);
+  border-bottom: var(--hair);
+  margin-top: 24px;
+}
+
+.bluff-col {
+  padding: 32px 36px;
+}
+
+.bluff-col:first-child {
+  border-right: var(--hair);
+}
+
+.bluff-quote {
+  margin: 12px 0 0 0;
+  font-size: 19px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.bluff-firewall {
+  margin-top: 20px;
+  display: inline-block;
+  padding: 6px 12px;
+  border: 1px solid rgba(178, 53, 18, 0.45);
+  background: var(--sand-2);
+  border-radius: 6px;
+  font-family: var(--mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--vermilion-deep);
+}
+
+/* Section 6: Agent Card */
+.agent-card-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: var(--hair);
+  margin-top: 28px;
+}
+
+.agent-card-col {
+  padding: 32px 36px;
+}
+
+.agent-card-col:first-child {
+  border-right: var(--hair);
+}
+
+.agent-card-list {
+  margin: 14px 0 0 0;
+  padding-left: 18px;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.75;
+}
+
+/* Section 7: Closing */
+.closing-panel {
+  padding: 64px 40px 44px 40px;
+}
+
+.closing-headline {
+  margin: 0;
+  font-family: var(--sans);
+  font-weight: 500;
+  font-size: clamp(56px, 9vw, 148px);
+  line-height: 0.92;
+  letter-spacing: -0.05em;
+  color: var(--ink);
+}
+
+.closing-cta {
+  display: inline-block;
+  margin-top: 24px;
+  font-family: var(--sans);
+  font-weight: 500;
+  font-size: clamp(24px, 2.8vw, 40px);
+  letter-spacing: -0.03em;
+  color: var(--vermilion-deep);
+  text-decoration: none;
+}
+
+.closing-cta:hover {
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+
+.closing-meta {
+  margin-top: 48px;
+  padding-top: 20px;
+  border-top: var(--hair);
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 900px) {
+  .problem-grid,
+  .bluff-grid,
+  .agent-card-grid {
+    grid-template-columns: 1fr;
+  }
+  .problem-left,
+  .bluff-col:first-child,
+  .agent-card-col:first-child {
+    border-right: none;
+    border-bottom: var(--hair);
+  }
+  .how-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .proof-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .section-pad,
+  .closing-panel {
+    padding: 36px 24px;
+  }
+}
+
+@media (max-width: 600px) {
+  .how-grid {
+    grid-template-columns: 1fr;
+  }
+  .how-cell {
+    border-right: none;
+    border-bottom: var(--hair);
+  }
+  .how-cell:last-child {
+    border-bottom: none;
+  }
+  .proof-cell {
+    border-right: none;
+    border-bottom: var(--hair);
+  }
+  .problem-row {
+    padding: 24px;
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-panel,
+  .reveal-stagger {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
