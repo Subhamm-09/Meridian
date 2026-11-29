@@ -215,7 +215,7 @@ export function BenchmarkLab() {
                 <Bar dataKey="meridian" name="MERIDIAN" fill="var(--bone)" barSize={28} radius={[4, 4, 0, 0]} animationDuration={400}>
                   <LabelList dataKey="meridian" position="top" fill="#ECE8DC" fontSize={11} fontFamily='"IBM Plex Mono", monospace' />
                 </Bar>
-                <Bar dataKey="baseline" name="Official Baseline" fill="url(#meridianHatch)" barSize={28} radius={[4, 4, 0, 0]} animationDuration={400}>
+                <Bar dataKey="baseline" name="Official Baseline" fill="url(#meridianHatch)" stroke="#6E6C63" strokeWidth={1} barSize={28} radius={[4, 4, 0, 0]} animationDuration={400}>
                   <LabelList dataKey="baseline" position="top" fill="#A19E92" fontSize={11} fontFamily='"IBM Plex Mono", monospace' />
                 </Bar>
               </BarChart>

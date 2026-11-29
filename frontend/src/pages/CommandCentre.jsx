@@ -503,7 +503,7 @@ export function CommandCentre({ overview, onOpenReplay }) {
                 <YAxis {...AXIS_PROPS} domain={[0, 100]} />
                 <Tooltip cursor={CURSOR_PROPS} content={<InstrumentTooltip />} />
                 <Bar dataKey="deal_rate_pct" name="Deal Rate %" fill="var(--bone)" barSize={22} radius={[4, 4, 0, 0]} animationDuration={400} />
-                <Bar dataKey="avg_margin_pct" name="Margin %" fill="url(#meridianHatch)" barSize={22} radius={[4, 4, 0, 0]} animationDuration={400} />
+                <Bar dataKey="avg_margin_pct" name="Margin %" fill="url(#meridianHatch)" stroke="#6E6C63" strokeWidth={1} barSize={22} radius={[4, 4, 0, 0]} animationDuration={400} />
                 <Bar dataKey="avg_score" name="Score" fill="var(--warn)" barSize={22} radius={[4, 4, 0, 0]} animationDuration={400} />
               </BarChart>
             </ResponsiveContainer>

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { api } from "./api";
+import { GlobalChartDefs } from "./components/ChartTheme";
 import { ErrorBanner, LoadingSkeleton } from "./components/DesignSystem";
 import { TopNavBar } from "./components/TerminalUI";
 import { AdversarialLab } from "./pages/AdversarialLab";
@@ -75,6 +76,7 @@ export default function App() {
 
   return (
     <div className="app-shell">
+      <GlobalChartDefs />
       <TopNavBar activePage={activePage} onNavigate={setActivePage} health={health} />
 
       <div className="main-area">

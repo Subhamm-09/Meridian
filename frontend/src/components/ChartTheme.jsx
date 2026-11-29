@@ -41,9 +41,17 @@ export function HatchedPatternDef() {
         patternTransform="rotate(45)"
       >
         <rect width="6" height="6" fill="#1C1C19" />
-        <line x1="0" y1="0" x2="0" y2="6" stroke="#6E6C63" strokeWidth="2" />
+        <line x1="0" y1="0" x2="0" y2="6" stroke="#A19E92" strokeWidth="1.8" />
       </pattern>
     </defs>
+  );
+}
+
+export function GlobalChartDefs() {
+  return (
+    <svg width="0" height="0" aria-hidden="true" style={{ position: "absolute", pointerEvents: "none" }}>
+      <HatchedPatternDef />
+    </svg>
   );
 }
 
