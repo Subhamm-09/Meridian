@@ -36,11 +36,7 @@ export function LandingPage({ onNavigateApp }) {
               {HERO_CONTENT.wordmark}
             </a>
           </div>
-          <div className="hero-top-cell hero-nav-hide-sm hero-label-fade" style={{ gridColumn: 2, gridRow: 1 }}>
-            <span className="mono-label">{HERO_CONTENT.navGuardrails}</span>
-          </div>
-          <div className="hero-top-cell hero-label-fade" style={{ gridColumn: 3, gridRow: 1 }}>
-            <span className="mono-label hero-nav-hide-sm">{HERO_CONTENT.navHowItWorks}</span>
+          <div className="hero-top-cell hero-label-fade" style={{ gridColumn: 3, gridRow: 1, justifyContent: "flex-end" }}>
             <a href="/app" className="hero-cta-link" onClick={handleOpenApp}>
               {HERO_CONTENT.ctaLabel}
             </a>
