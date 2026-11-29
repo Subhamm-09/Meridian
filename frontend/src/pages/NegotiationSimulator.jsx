@@ -718,6 +718,28 @@ export function NegotiationSimulator({
               </button>
             </div>
 
+            <div style={{ marginBottom: 14 }}>
+              <label className="field-label" style={{ marginTop: 0 }}>Engine Mode</label>
+              <div className="seg-group" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", width: "100%" }}>
+                <button
+                  type="button"
+                  className={`seg-btn ${mode === "deterministic" ? "active" : ""}`}
+                  style={{ padding: "8px 10px", fontSize: 13 }}
+                  onClick={() => setMode("deterministic")}
+                >
+                  Deterministic
+                </button>
+                <button
+                  type="button"
+                  className={`seg-btn ${mode === "hybrid" ? "active" : ""}`}
+                  style={{ padding: "8px 10px", fontSize: 13 }}
+                  onClick={() => setMode("hybrid")}
+                >
+                  Hybrid (Gemini)
+                </button>
+              </div>
+            </div>
+
             <label className="field-label" style={{ marginTop: 0 }}>Counterparty Message</label>
             <textarea
               className="textarea"
@@ -951,29 +973,10 @@ export function NegotiationSimulator({
               <div className="card-head">
                 <span className="card-title">Live deal dialogue</span>
                 <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                  <div className="seg-group">
-                    <button
-                      type="button"
-                      className={`seg-btn ${mode === "deterministic" ? "active" : ""}`}
-                      style={{ padding: "0.2rem 0.55rem", fontSize: "0.72rem" }}
-                      onClick={() => setMode("deterministic")}
-                    >
-                      Deterministic
-                    </button>
-                    <button
-                      type="button"
-                      className={`seg-btn ${mode === "hybrid" ? "active" : ""}`}
-                      style={{ padding: "0.2rem 0.55rem", fontSize: "0.72rem" }}
-                      onClick={() => setMode("hybrid")}
-                    >
-                      Hybrid (Gemini)
-                    </button>
-                  </div>
                   {manualHistory.length > 0 && (
                     <button
                       type="button"
-                      className="btn"
-                      style={{ padding: "0.22rem 0.55rem", fontSize: "0.72rem" }}
+                      className="btn btn-sm btn-outline"
                       disabled={loading}
                       onClick={() => rephraseLastTurn(mode)}
                       title="Re-run the last turn in the selected mode to compare tone and latency"
@@ -984,8 +987,7 @@ export function NegotiationSimulator({
                   <span className="card-meta">Round {manualState?.summary?.rounds || 0} / 10</span>
                   <button
                     type="button"
-                    className="btn"
-                    style={{ padding: "0.22rem 0.55rem", fontSize: "0.72rem" }}
+                    className="btn btn-sm btn-outline"
                     onClick={() => setShowGuardrails((v) => !v)}
                   >
                     {showGuardrails ? "Hide Guardrails" : "Guardrails & Chart"}
