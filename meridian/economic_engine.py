@@ -43,6 +43,27 @@ class EconomicEngine:
     def stock(self, sku: str) -> int:
         return self.store[sku]["stock"]
 
+    def find_oos_substitutes(self, dropped_skus: dict[str, str]) -> dict[str, dict[str, Any]]:
+        """For each out-of-stock SKU, find the closest in-stock SKU in the same category."""
+        subs: dict[str, dict[str, Any]] = {}
+        for sku, reason in dropped_skus.items():
+            if reason != "out_of_stock" or sku not in self.store:
+                continue
+            orig = self.store[sku]
+            candidates = [
+                row
+                for s, row in self.store.items()
+                if s != sku and row["stock"] > 0 and row["category"] == orig["category"]
+            ]
+            if not candidates:
+                continue
+            best = min(
+                candidates,
+                key=lambda r: (abs(r["price"] - orig["price"]), -r["stock"], r["sku"]),
+            )
+            subs[sku] = best
+        return subs
+
     def analyze_basket(
         self,
         sellable_lines: dict[str, int],

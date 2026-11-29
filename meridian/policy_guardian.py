@@ -239,6 +239,7 @@ class PolicyGuardian:
         item_already_named: bool = False,
         item_short_ref: str = "this order",
         merchant_reason: str = "material and craftsmanship cost",
+        oos_substitutes: dict[str, dict[str, Any]] | None = None,
     ) -> str:
         """Build a state-driven, natural merchant bargaining response without template stiffness."""
         names = " and ".join(
@@ -272,7 +273,18 @@ class PolicyGuardian:
                 if reason == "out_of_stock" and s in self.store
             ]
             if oos:
-                notes.append(f"{', '.join(oos)} isn't available right now so I left that out")
+                sub_hints = [
+                    f"{sub['name']} ({sub['sku']})"
+                    for s, sub in (oos_substitutes or {}).items()
+                    if s in dropped_skus
+                ]
+                if sub_hints:
+                    notes.append(
+                        f"{', '.join(oos)} isn't available right now so I left that out "
+                        f"(we do have {', '.join(sub_hints)} in stock as an alternative)"
+                    )
+                else:
+                    notes.append(f"{', '.join(oos)} isn't available right now so I left that out")
             cap_notes = [
                 f"{self.store[s]['name']} (we have {avail} in stock)"
                 for s, (_, avail) in capped_skus.items()

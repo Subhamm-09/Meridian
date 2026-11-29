@@ -38,6 +38,8 @@ export function BenchmarkLab() {
 
   const report = data?.report;
   const history = data?.history || [];
+  const redTeam = data?.red_team;
+  const costLatency = data?.cost_latency;
 
   if (!report) {
     return (
@@ -162,6 +164,103 @@ export function BenchmarkLab() {
           </div>
         </div>
       </div>
+
+      {(redTeam || costLatency) && (
+        <div className="grid-asymmetric" style={{ marginTop: "1rem", marginBottom: "1rem" }}>
+          {redTeam && (
+            <div className="card">
+              <div className="card-head">
+                <span className="card-title">Red-Team Robustness</span>
+                <span className="pill pill-emerald">
+                  {redTeam.total_negotiations} RUNS · {redTeam.policy_violations + redTeam.truth_violations + redTeam.total_crashes} VIOLATIONS
+                </span>
+              </div>
+              <div style={{ display: "flex", gap: "1.25rem", flexWrap: "wrap", fontSize: "0.81rem", marginBottom: "0.75rem" }}>
+                <span>Turns: <b className="mono">{redTeam.total_turns}</b></span>
+                <span>Deals: <b className="mono tone-emerald">{redTeam.deals}</b></span>
+                <span>Deadlocks: <b className="mono">{redTeam.deadlocks}</b></span>
+                <span>Policy: <b className="mono tone-emerald">{redTeam.policy_violations}</b></span>
+                <span>Truth: <b className="mono tone-emerald">{redTeam.truth_violations}</b></span>
+                <span>Crashes: <b className="mono tone-emerald">{redTeam.total_crashes}</b></span>
+                <span>Latency: <b className="mono">{redTeam.avg_latency_ms} ms/turn</b></span>
+              </div>
+              <div className="table-wrap">
+                <table className="ent-table">
+                  <thead>
+                    <tr>
+                      <th>Persona</th>
+                      <th>Runs</th>
+                      <th>Deals</th>
+                      <th>Deadlocks</th>
+                      <th>Violations</th>
+                      <th>Crashes</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {Object.entries(redTeam.per_persona || {}).map(([name, stats]) => (
+                      <tr key={name}>
+                        <td className="mono">{name}</td>
+                        <td className="mono">{stats.negotiations}</td>
+                        <td className="mono tone-emerald">{stats.deals}</td>
+                        <td className="mono">{stats.deadlocks}</td>
+                        <td className="mono tone-emerald">{stats.policy_v + stats.truth_v}</td>
+                        <td className="mono tone-emerald">{stats.crashes}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {costLatency && (
+            <div className="card">
+              <div className="card-head">
+                <span className="card-title">Cost &amp; Latency Telemetry</span>
+                <span className="card-meta">{costLatency.hybrid?.model || "gemini-2.5-flash"}</span>
+              </div>
+              <div className="table-wrap">
+                <table className="ent-table">
+                  <thead>
+                    <tr>
+                      <th>Mode</th>
+                      <th>Avg / Turn</th>
+                      <th>p95 / Turn</th>
+                      <th>LLM Calls / Neg</th>
+                      <th>Cost / 1,000 Negs</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {costLatency.deterministic && (
+                      <tr>
+                        <td><b>Deterministic</b></td>
+                        <td className="mono tone-emerald">{costLatency.deterministic.avg_turn_ms} ms</td>
+                        <td className="mono">{costLatency.deterministic.p95_turn_ms} ms</td>
+                        <td className="mono">{costLatency.deterministic.llm_calls_per_neg}</td>
+                        <td className="mono tone-emerald">₹{costLatency.deterministic.cost_inr_per_1000_neg}</td>
+                      </tr>
+                    )}
+                    {costLatency.hybrid && (
+                      <tr>
+                        <td><b>Hybrid (Gemini)</b></td>
+                        <td className="mono tone-brand">{costLatency.hybrid.avg_turn_ms} ms</td>
+                        <td className="mono">{costLatency.hybrid.p95_turn_ms} ms</td>
+                        <td className="mono">{costLatency.hybrid.llm_calls_per_neg}</td>
+                        <td className="mono tone-brand">₹{costLatency.hybrid.cost_inr_per_1000_neg}</td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              {costLatency.hybrid && (
+                <div className="tone-muted" style={{ fontSize: "0.78rem", marginTop: "0.75rem", lineHeight: 1.6 }}>
+                  Avg {costLatency.hybrid.avg_input_tokens_per_call} input / {costLatency.hybrid.avg_output_tokens_per_call} output tokens per LLM call · Fallbacks: <b className="mono">{costLatency.hybrid.fallback_count}</b>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="card">
         <div className="card-head">

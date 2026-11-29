@@ -1,20 +1,16 @@
 import React, { useEffect, useState } from "react";
 import { api } from "./api";
-import { Sidebar, TopStatusBar } from "./components/TerminalUI";
+import { Sidebar } from "./components/TerminalUI";
 import { AdversarialLab } from "./pages/AdversarialLab";
-import { AgentMonitor } from "./pages/AgentMonitor";
 import { BenchmarkLab } from "./pages/BenchmarkLab";
 import { CommandCentre } from "./pages/CommandCentre";
-import { EconomicIntelligence } from "./pages/EconomicIntelligence";
 import { NegotiationSimulator } from "./pages/NegotiationSimulator";
 
 const SHORTCUT_MAP = {
   "1": "command",
   "2": "simulator",
-  "3": "monitor",
-  "4": "economics",
-  "5": "adversarial",
-  "6": "benchmarks",
+  "3": "adversarial",
+  "4": "benchmarks",
 };
 
 export default function App() {
@@ -78,8 +74,6 @@ export default function App() {
       />
 
       <div className="main-area">
-        <TopStatusBar kpis={overview?.kpis} health={health} />
-
         <main className="page-content">
           {apiError && (
             <div className="card tone-red" style={{ marginBottom: "1rem" }}>
@@ -95,17 +89,11 @@ export default function App() {
               storeData={storeData}
               replayIds={overview?.replay_ids || []}
               initialReplayId={replayTargetId}
-              onSessionUpdate={handleSessionUpdate}
-            />
-          )}
-          {activePage === "monitor" && (
-            <AgentMonitor
               activeLogs={activeLogs}
               activeEvents={activeEvents}
               onSessionUpdate={handleSessionUpdate}
             />
           )}
-          {activePage === "economics" && <EconomicIntelligence storeData={storeData} />}
           {activePage === "adversarial" && <AdversarialLab storeData={storeData} />}
           {activePage === "benchmarks" && <BenchmarkLab />}
         </main>

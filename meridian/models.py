@@ -38,6 +38,8 @@ class BuyerSignal:
     nl_mentions_bundle_discount: bool = False
     nl_ambiguity_score: float = 0.0
     nl_offer: dict[str, Any] | None = None
+    buyer_behavior: str = "neutral"  # cooperative | deceptive | manipulative | neutral
+    behavior_reason: str = ""
     notes: list[str] = field(default_factory=list)
 
 

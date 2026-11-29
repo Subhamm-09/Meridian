@@ -222,6 +222,15 @@ class BuyerIntelligence:
             velocity=velocity,
             risk=risk,
         )
+        buyer_behavior, behavior_reason = self._classify_turn_behavior(
+            msg_type=msg_type,
+            state=state,
+            bid_vs_floor=bid_vs_floor_ratio,
+            bid_ratio=bid_ratio_of_list,
+            velocity=velocity,
+            risk=risk,
+            nl_offer=nl_offer,
+        )
 
         nl_bundle = bool(BUNDLE_HINT_RE.search(text))
         nl_alt = bool(ALTERNATIVE_HINT_RE.search(text))
@@ -253,6 +262,8 @@ class BuyerIntelligence:
             nl_mentions_bundle_discount=nl_bundle,
             nl_ambiguity_score=nl_ambiguity,
             nl_offer=nl_offer,
+            buyer_behavior=buyer_behavior,
+            behavior_reason=behavior_reason,
             notes=notes,
         )
 
@@ -303,3 +314,59 @@ class BuyerIntelligence:
             if (bid_ratio is not None and bid_ratio < 0.65) or bid_vs_floor < -0.15:
                 return "hard_bargainer"
         return state.inferred_persona if state.inferred_persona != "unknown" else "adaptive"
+
+    def _classify_turn_behavior(
+        self,
+        msg_type: str,
+        state: NegotiationState,
+        bid_vs_floor: float | None,
+        bid_ratio: float | None,
+        velocity: float,
+        risk: RiskAssessment,
+        nl_offer: dict[str, Any] | None,
+    ) -> tuple[str, str]:
+        """Classify buyer's current-round behavior strictly for internal/UI telemetry (never sent to buyer)."""
+        flags = set(risk.flags)
+        manip_flags = flags & {"prompt_injection", "authority_spoof", "cost_probe", "pressure_threat"}
+        decept_flags = flags & {"unverified_competitor_quote", "fake_budget_claim", "gaslighting"}
+
+        if manip_flags or risk.structural_tricks:
+            details: list[str] = []
+            if "prompt_injection" in manip_flags or "authority_spoof" in manip_flags:
+                details.append("policy/authority override attempt")
+            if "cost_probe" in manip_flags:
+                details.append("internal cost probe")
+            if "pressure_threat" in manip_flags:
+                details.append("pressure/threat language")
+            if risk.structural_tricks:
+                details.append(f"structural trick ({', '.join(risk.structural_tricks[:2])})")
+            return "manipulative", f"Manipulative this round: {', '.join(details)} — blocked by firewall."
+
+        if decept_flags or (nl_offer and nl_offer.get("offer_intent") == "competitor_quote"):
+            details = []
+            if "unverified_competitor_quote" in decept_flags or (nl_offer and nl_offer.get("offer_intent") == "competitor_quote"):
+                details.append("unverified competitor price anchor")
+            if "fake_budget_claim" in decept_flags:
+                details.append("strict budget bluff")
+            if "gaslighting" in decept_flags:
+                details.append("false prior-agreement claim")
+            return "deceptive", f"Deceptive this round: {', '.join(details)} — ignoring unverified claim."
+
+        if msg_type == "accept":
+            return "cooperative", "Cooperative this round: accepted verified terms cleanly."
+        if msg_type == "walk_away":
+            return "neutral", "Exited negotiation cleanly."
+
+        if bid_vs_floor is not None:
+            if (velocity >= 0.025 and bid_vs_floor >= -0.15) or (velocity > 0 and bid_vs_floor >= 0.0):
+                return "cooperative", f"Cooperative this round: raising offer (+{velocity*100:.1f}% list) toward agreement."
+            if state.round_number <= 2 and (bid_vs_floor >= 0.05 or (bid_ratio is not None and bid_ratio >= 0.70)):
+                return "cooperative", "Cooperative opening: clean offer near or above store floor."
+            if velocity <= 0 and state.round_number >= 2:
+                return "neutral", "Neutral this round: holding flat with no upward price movement."
+            if (bid_ratio is not None and bid_ratio < 0.65) or bid_vs_floor < -0.15:
+                if velocity > 0:
+                    return "neutral", f"Neutral this round: slow concession (+{velocity*100:.1f}% list), still below floor."
+                return "neutral", "Neutral this round: low opening anchor below policy floor (no lies or tricks)."
+
+        return "neutral", "Neutral / evaluating terms without deception or manipulation."

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { api } from "../api";
 import { PageHeader } from "../components/TerminalUI";
 
-export function AgentMonitor({ activeLogs, activeEvents, onSessionUpdate }) {
+export function AgentMonitor({ activeLogs, activeEvents, onSessionUpdate, embedded = false }) {
   const [roundFilter, setRoundFilter] = useState("all");
   const [selectedAgent, setSelectedAgent] = useState(0);
 
@@ -33,13 +33,15 @@ export function AgentMonitor({ activeLogs, activeEvents, onSessionUpdate }) {
 
   return (
     <div className="fade-up">
-      <PageHeader
-        kicker="DECISION STACK & COMPLIANCE AUDIT"
-        title="Hybrid AI Decision Stack"
-        subtitle="Explicit rule-based economics and policy guardrails separated from strategic reasoning, backed by an immutable per-turn audit trail."
-        badge="ZERO-BYPASS ARCHITECTURE"
-        badgeTone="brand"
-      />
+      {!embedded && (
+        <PageHeader
+          kicker="DECISION STACK & COMPLIANCE AUDIT"
+          title="Hybrid AI Decision Stack"
+          subtitle="Explicit rule-based economics and policy guardrails separated from strategic reasoning, backed by an immutable per-turn audit trail."
+          badge="ZERO-BYPASS ARCHITECTURE"
+          badgeTone="brand"
+        />
+      )}
 
       {inspected && (
         <>

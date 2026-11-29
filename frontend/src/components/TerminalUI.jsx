@@ -2,19 +2,15 @@ import React from "react";
 import {
   Activity,
   BarChart3,
-  Layers,
   MessageSquare,
   ShieldAlert,
-  Sliders,
 } from "lucide-react";
 
 const NAV_ITEMS = [
   { id: "command", keycap: "1", label: "Campaign Overview", icon: BarChart3 },
-  { id: "simulator", keycap: "2", label: "Deal Room & Replay", icon: MessageSquare },
-  { id: "monitor", keycap: "3", label: "Decision Stack & Audit", icon: Layers },
-  { id: "economics", keycap: "4", label: "Mandate Designer", icon: Sliders },
-  { id: "adversarial", keycap: "5", label: "Exception & Threat Lab", icon: ShieldAlert },
-  { id: "benchmarks", keycap: "6", label: "Benchmark & Fairness", icon: Activity },
+  { id: "simulator", keycap: "2", label: "Deal Room", icon: MessageSquare },
+  { id: "adversarial", keycap: "3", label: "Threat Lab", icon: ShieldAlert },
+  { id: "benchmarks", keycap: "4", label: "Benchmarks", icon: Activity },
 ];
 
 export function Sidebar({ activePage, onNavigate, health, kpis }) {
@@ -133,13 +129,29 @@ export function KpiCard({ label, value, delta, tone = "emerald" }) {
   );
 }
 
-export function TranscriptCard({ msg }) {
+export function TranscriptCard({ msg, log }) {
   const isBuyer = msg.from === "buyer";
   const items = Array.isArray(msg.items) ? msg.items : [];
   const itemsText = items
     .map((it) => `${it.qty}× ${it.sku}${it.unit_price !== undefined ? ` @ ₹${Number(it.unit_price).toLocaleString("en-IN")}` : ""}`)
     .join(" · ");
   const violations = Array.isArray(msg.violations) ? msg.violations : [];
+  const modeLabel = !isBuyer && msg.mode ? (msg.mode === "hybrid" ? "GEMINI" : "DET") : null;
+  const latencyLabel = !isBuyer && msg.latency_ms !== undefined && msg.latency_ms !== null
+    ? `${Number(msg.latency_ms).toFixed(1)} ms`
+    : null;
+
+  const behavior = isBuyer ? (log?.buyer_behavior || msg.buyer_behavior || null) : null;
+  const behaviorReason = isBuyer ? (log?.behavior_reason || msg.behavior_reason || "") : "";
+  const behaviorTone =
+    behavior === "manipulative"
+      ? "red"
+      : behavior === "deceptive"
+      ? "amber"
+      : behavior === "cooperative"
+      ? "emerald"
+      : "muted";
+  const behaviorLabel = behavior ? String(behavior).toUpperCase() : null;
 
   return (
     <div className={`tx-bubble ${isBuyer ? "buyer" : "seller"}`}>
@@ -147,12 +159,47 @@ export function TranscriptCard({ msg }) {
         <span className={isBuyer ? "tone-brand" : "tone-emerald"}>
           {isBuyer ? "Counterparty (Buyer Agent)" : "MERIDIAN Autonomous Seller"} · Round {msg.round}
         </span>
-        <span className={`pill pill-${msg.type === "accept" ? "emerald" : msg.type === "walk_away" ? "red" : isBuyer ? "brand" : "muted"}`}>
-          {String(msg.type || "").toUpperCase()}
+        <span style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
+          {behaviorLabel && (
+            <span className={`pill pill-${behaviorTone}`} title={behaviorReason || behaviorLabel}>
+              {behaviorLabel}
+            </span>
+          )}
+          {(modeLabel || latencyLabel) && (
+            <span className={`pill ${msg.mode === "hybrid" ? "pill-brand" : "pill-muted"} mono`}>
+              {[modeLabel, latencyLabel].filter(Boolean).join(" · ")}
+            </span>
+          )}
+          <span className={`pill pill-${msg.type === "accept" ? "emerald" : msg.type === "walk_away" ? "red" : isBuyer ? "brand" : "muted"}`}>
+            {String(msg.type || "").toUpperCase()}
+          </span>
         </span>
       </div>
       {itemsText && <div className="tx-items">{itemsText}</div>}
       <div className="tx-body">{msg.text}</div>
+      {isBuyer && behaviorReason && (
+        <div
+          className={`tone-${behaviorTone === "muted" ? "muted" : behaviorTone}`}
+          style={{
+            fontSize: "0.73rem",
+            marginTop: "0.4rem",
+            padding: "0.3rem 0.55rem",
+            borderRadius: 6,
+            background: "var(--bg-subtle, rgba(15, 23, 42, 0.04))",
+            borderLeft: `3px solid ${
+              behaviorTone === "red"
+                ? "var(--red, #dc2626)"
+                : behaviorTone === "amber"
+                ? "var(--amber, #d97706)"
+                : behaviorTone === "emerald"
+                ? "var(--emerald, #059669)"
+                : "var(--border, #cbd5e1)"
+            }`,
+          }}
+        >
+          <b>MERIDIAN Read (Internal):</b> {behaviorReason}
+        </div>
+      )}
       {violations.length > 0 && (
         <div className="tone-red mono" style={{ fontSize: "0.72rem", marginTop: "0.35rem" }}>
           VIOLATION DETECTED: {JSON.stringify(violations)}

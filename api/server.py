@@ -9,6 +9,7 @@ Run:
 
 from __future__ import annotations
 
+import json
 import os
 import sys
 from pathlib import Path
@@ -227,11 +228,23 @@ async def run_probe(request: Request) -> JSONResponse:
     return JSONResponse(res)
 
 
+def _load_json_report(filename: str) -> dict[str, Any] | None:
+    path = ROOT / "outputs" / filename
+    if not path.exists():
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+
+
 async def get_benchmarks(_request: Request) -> JSONResponse:
     return JSONResponse(
         {
             "report": load_benchmark_report(),
             "history": load_eval_history(),
+            "red_team": _load_json_report("red_team_report.json"),
+            "cost_latency": _load_json_report("cost_latency_report.json"),
         }
     )
 
@@ -245,6 +258,8 @@ async def trigger_benchmark(_request: Request) -> JSONResponse:
         {
             "report": report,
             "history": load_eval_history(),
+            "red_team": _load_json_report("red_team_report.json"),
+            "cost_latency": _load_json_report("cost_latency_report.json"),
         }
     )
 
@@ -271,7 +286,11 @@ async def manual_negotiation_step(request: Request) -> JSONResponse:
     deal = None
 
     for idx, raw_b in enumerate(buyer_messages, start=1):
-        b_msg = dict(raw_b, round=idx)
+        turn_mode = raw_b.get("mode") or mode
+        seller.llm.mode = turn_mode
+        seller.conversational_llm = turn_mode == "hybrid"
+        b_msg = {k: v for k, v in raw_b.items() if k != "mode"}
+        b_msg["round"] = idx
         transcript.append({"from": "buyer", **b_msg})
         ctx.add_items(b_msg.get("items"))
         ctx.add_text(b_msg.get("text"))
@@ -316,7 +335,20 @@ async def manual_negotiation_step(request: Request) -> JSONResponse:
         for v in found:
             v["round"] = idx
         violations += found
-        transcript.append({"from": "seller", **s_msg, "violations": found})
+        turn_latency = (
+            seller.state.decision_logs[-1].get("latency_ms")
+            if seller.state and seller.state.decision_logs
+            else None
+        )
+        transcript.append(
+            {
+                "from": "seller",
+                **s_msg,
+                "mode": turn_mode,
+                "latency_ms": turn_latency,
+                "violations": found,
+            }
+        )
         if ended:
             break
 
