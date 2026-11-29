@@ -258,7 +258,7 @@ body,
 }
 
 .page-content {
-  padding: 1.5rem 1.85rem 3rem 1.85rem;
+  padding: 2rem 2.4rem 3.5rem 2.4rem;
   max-width: 1460px;
   width: 100%;
 }
@@ -268,8 +268,8 @@ body,
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  gap: 1.25rem;
-  margin-bottom: 1.3rem;
+  gap: 1.5rem;
+  margin-bottom: 1.85rem;
 }
 
 .page-kicker {
@@ -299,16 +299,16 @@ body,
 /* Metric Cards (Pactum Clean White Elevation) */
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-  gap: 0.85rem;
-  margin-bottom: 1.2rem;
+  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+  gap: 1.15rem;
+  margin-bottom: 1.65rem;
 }
 
 .kpi-card {
   background: var(--bg-surface);
   border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 1rem 1.1rem;
+  border-radius: 12px;
+  padding: 1.2rem 1.35rem;
   box-shadow: var(--shadow-xs);
   transition: box-shadow 150ms ease, border-color 150ms ease;
 }
@@ -345,21 +345,21 @@ body,
 .grid-asymmetric {
   display: grid;
   grid-template-columns: 1.48fr 1fr;
-  gap: 1.05rem;
-  margin-bottom: 1.05rem;
+  gap: 1.35rem;
+  margin-bottom: 1.45rem;
 }
 
 .grid-equal-2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 1.05rem;
-  margin-bottom: 1.05rem;
+  gap: 1.35rem;
+  margin-bottom: 1.45rem;
 }
 
 .grid-dealroom {
   display: grid;
   grid-template-columns: 320px 1.25fr 1.05fr;
-  gap: 1.05rem;
+  gap: 1.35rem;
   align-items: start;
 }
 
@@ -386,7 +386,7 @@ body,
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 1.15rem 1.25rem;
+  padding: 1.4rem 1.55rem;
   box-shadow: var(--shadow-xs);
 }
 
@@ -641,9 +641,9 @@ body,
 }
 
 .tx-bubble {
-  padding: 0.8rem 0.95rem;
+  padding: 0.95rem 1.1rem;
   border-radius: 10px;
-  margin-bottom: 0.6rem;
+  margin-bottom: 0.85rem;
   border: 1px solid var(--border);
   animation: fadeUp 180ms ease both;
 }
@@ -708,7 +708,7 @@ table.ent-table th {
   background: var(--bg-subtle);
   color: var(--text-muted);
   text-align: left;
-  padding: 0.58rem 0.7rem;
+  padding: 0.7rem 0.85rem;
   font-size: 0.69rem;
   font-weight: 700;
   text-transform: uppercase;
@@ -718,7 +718,7 @@ table.ent-table th {
 }
 
 table.ent-table td {
-  padding: 0.55rem 0.7rem;
+  padding: 0.68rem 0.85rem;
   border-bottom: 1px solid var(--border);
   color: var(--text-body);
 }

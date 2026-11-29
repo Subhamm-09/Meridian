@@ -946,11 +946,7 @@ export function NegotiationSimulator({
                     <TranscriptCard
                       key={idx}
                       msg={m}
-                      log={
-                        m.from === "buyer"
-                          ? (manualState.decision_logs || []).find((l) => l.round === m.round)
-                          : null
-                      }
+                      log={(manualState.decision_logs || []).find((l) => l.round === m.round) || null}
                     />
                   ))
                 )}
@@ -962,7 +958,7 @@ export function NegotiationSimulator({
                   </span>
                   <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
                     <span className="mono tone-emerald" style={{ fontSize: "0.78rem", fontWeight: 600 }}>
-                      Profit ₹{manualState.summary.deal_profit?.toLocaleString("en-IN")} ({manualState.summary.margin_pct}%)
+                      Profit ₹{manualState.summary.deal_profit?.toLocaleString("en-IN")} ({manualState.summary.margin_pct}%) · {(manualState.summary.policy_violations || 0) + (manualState.summary.truth_violations || 0)} Violations
                     </span>
                     <button type="button" className="btn" style={{ padding: "0.22rem 0.55rem", fontSize: "0.72rem" }} onClick={resetManual}>
                       <RotateCcw size={12} /> New Negotiation

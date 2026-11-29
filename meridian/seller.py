@@ -348,6 +348,12 @@ class Seller:
                     "Gemini Tier-1 Phrasing",
                     f"Generated verified phrasing ({llm_res.input_tokens}+{llm_res.output_tokens} tok, {llm_res.latency_ms:.0f}ms)",
                 )
+            elif llm_res.error:
+                log_event(
+                    "Gemini Tier-1 Phrasing",
+                    f"Fallback to deterministic template ({llm_res.error[:90]})",
+                    status="warn",
+                )
 
         # Populate safe deterministic conversational text when LLM wasn't invoked
         if not proposal.text:

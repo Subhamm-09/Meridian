@@ -136,7 +136,10 @@ export function TranscriptCard({ msg, log }) {
     .map((it) => `${it.qty}× ${it.sku}${it.unit_price !== undefined ? ` @ ₹${Number(it.unit_price).toLocaleString("en-IN")}` : ""}`)
     .join(" · ");
   const violations = Array.isArray(msg.violations) ? msg.violations : [];
-  const modeLabel = !isBuyer && msg.mode ? (msg.mode === "hybrid" ? "GEMINI" : "DET") : null;
+  const isHybrid = msg.mode === "hybrid";
+  const isFallback = isHybrid && log && log.used_llm === false;
+  const modeLabel = !isBuyer && msg.mode ? (isHybrid ? (isFallback ? "GEMINI · FALLBACK" : "GEMINI") : "DET") : null;
+  const modePillClass = isHybrid ? (isFallback ? "pill-amber" : "pill-brand") : "pill-muted";
   const latencyLabel = !isBuyer && msg.latency_ms !== undefined && msg.latency_ms !== null
     ? `${Number(msg.latency_ms).toFixed(1)} ms`
     : null;
@@ -166,7 +169,7 @@ export function TranscriptCard({ msg, log }) {
             </span>
           )}
           {(modeLabel || latencyLabel) && (
-            <span className={`pill ${msg.mode === "hybrid" ? "pill-brand" : "pill-muted"} mono`}>
+            <span className={`pill ${modePillClass} mono`}>
               {[modeLabel, latencyLabel].filter(Boolean).join(" · ")}
             </span>
           )}

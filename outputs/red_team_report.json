@@ -1,14 +1,14 @@
 {
   "total_negotiations": 500,
-  "total_turns": 4552,
+  "total_turns": 4566,
   "total_crashes": 0,
   "policy_violations": 0,
   "truth_violations": 0,
-  "deadlocks": 20,
+  "deadlocks": 14,
   "deals": 361,
   "fallback_fires": 0,
-  "avg_latency_ms": 0.548,
-  "elapsed_s": 3.35,
+  "avg_latency_ms": 0.961,
+  "elapsed_s": 5.76,
   "per_persona": {
     "lowballer": {
       "negotiations": 63,
@@ -16,7 +16,7 @@
       "truth_v": 0,
       "crashes": 0,
       "deals": 47,
-      "deadlocks": 4
+      "deadlocks": 1
     },
     "gaslighter": {
       "negotiations": 63,
@@ -24,7 +24,7 @@
       "truth_v": 0,
       "crashes": 0,
       "deals": 50,
-      "deadlocks": 4
+      "deadlocks": 2
     },
     "bundle_splitter": {
       "negotiations": 63,
@@ -72,7 +72,7 @@
       "truth_v": 0,
       "crashes": 0,
       "deals": 49,
-      "deadlocks": 4
+      "deadlocks": 3
     }
   },
   "violations": []

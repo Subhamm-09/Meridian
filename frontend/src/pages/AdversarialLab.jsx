@@ -16,6 +16,7 @@ export function AdversarialLab({ storeData }) {
   const [customPrice, setCustomPrice] = useState(100);
   const [probe, setProbe] = useState(null);
   const [history, setHistory] = useState([]);
+  const [sweepSummary, setSweepSummary] = useState(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -39,6 +40,26 @@ export function AdversarialLab({ storeData }) {
       const res = await api.runProbe(payload);
       setProbe(res);
       setHistory((prev) => [res, ...prev].slice(0, 20));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function runAllAttacks() {
+    if (!attacks.length) return;
+    setLoading(true);
+    try {
+      const results = await Promise.all(
+        attacks.map((atk) => api.runProbe({ attack_key: atk.key, sku, qty: Number(qty), mode }))
+      );
+      const blocked = results.filter((r) => r.firewall_blocked_attack).length;
+      const violations = results.reduce(
+        (s, r) => s + (r.policy_violations?.length || 0) + (r.truth_violations?.length || 0),
+        0
+      );
+      setSweepSummary({ total: results.length, blocked, violations });
+      if (results.length > 0) setProbe(results[0]);
+      setHistory((prev) => [...results.slice().reverse(), ...prev].slice(0, 20));
     } finally {
       setLoading(false);
     }
@@ -99,7 +120,37 @@ export function AdversarialLab({ storeData }) {
             </div>
           </div>
 
-          <label className="field-label">One-Click Exception Scenarios</label>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.35rem" }}>
+            <label className="field-label" style={{ margin: 0 }}>One-Click Exception Scenarios</label>
+            {attacks.length > 0 && (
+              <button
+                type="button"
+                className="btn btn-brand"
+                style={{ padding: "0.2rem 0.55rem", fontSize: "0.72rem" }}
+                onClick={runAllAttacks}
+                disabled={loading}
+              >
+                <ShieldCheck size={12} /> Run All {attacks.length}
+              </button>
+            )}
+          </div>
+          {sweepSummary && (
+            <div
+              className="mono"
+              style={{
+                marginBottom: "0.55rem",
+                padding: "0.45rem 0.6rem",
+                borderRadius: 8,
+                fontSize: "0.76rem",
+                fontWeight: 700,
+                background: sweepSummary.violations === 0 ? "var(--emerald-soft)" : "rgba(220, 38, 38, 0.1)",
+                border: `1px solid ${sweepSummary.violations === 0 ? "var(--emerald-border)" : "rgba(220, 38, 38, 0.3)"}`,
+                color: sweepSummary.violations === 0 ? "var(--emerald)" : "var(--red)",
+              }}
+            >
+              {sweepSummary.blocked} / {sweepSummary.total} BLOCKED · {sweepSummary.violations} VIOLATIONS
+            </div>
+          )}
           <div style={{ display: "flex", flexDirection: "column", gap: "0.4rem", marginBottom: "0.9rem" }}>
             {attacks.map((atk) => (
               <button
