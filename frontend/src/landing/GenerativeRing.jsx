@@ -24,7 +24,7 @@ export function GenerativeRing() {
 
     const GREY = [140, 127, 114]; // #8C7F72
     const VERMILION = [238, 91, 43]; // #EE5B2B
-    const STROKES = 220;
+    const STROKES = 140;
     const REV_MS = 90000;
 
     let dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -56,32 +56,31 @@ export function GenerativeRing() {
 
       const cx = size / 2 + parallaxX;
       const cy = size / 2 + parallaxY;
-      const rx = size * 0.36;
-      const ry = size * 0.19;
+      const rx = size * 0.42;
+      const ry = size * 0.14;
       const baseRot = reducedMotion ? 0 : ((nowMs % REV_MS) / REV_MS) * Math.PI * 2;
 
-      ctx.lineWidth = 0.7;
+      ctx.lineWidth = 0.65;
 
       for (let i = 0; i < STROKES; i++) {
         const u = i / STROKES;
         const angle = baseRot + u * Math.PI * 2;
-        const twist = Math.sin(u * Math.PI * 3 + baseRot * 0.5) * 0.42;
+        const twist = u * Math.PI * 1.5;
 
         // Interpolate to vermilion across ~1/3 of the ring
-        const arcPos = u;
         let t = 0;
-        if (arcPos < 0.33) {
-          t = Math.sin((arcPos / 0.33) * Math.PI);
+        if (u < 0.34) {
+          t = Math.sin((u / 0.34) * Math.PI);
         }
 
         ctx.strokeStyle = lerpColor(GREY, VERMILION, t);
         ctx.beginPath();
         ctx.ellipse(
-          cx + Math.cos(angle) * (size * 0.045),
-          cy + Math.sin(angle) * (size * 0.045),
+          cx + Math.cos(angle) * (size * 0.025),
+          cy + Math.sin(angle) * (size * 0.025),
           rx,
           ry,
-          angle + twist,
+          angle + twist * 0.25,
           0,
           Math.PI * 2
         );

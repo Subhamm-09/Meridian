@@ -1,4 +1,4 @@
-:root {
+.landing-root {
   color-scheme: light;
   --espresso: #1B140C;
   --sand: #E6D9CA;
@@ -242,12 +242,12 @@ body.landing-body {
 }
 
 .hero-ring-cell {
-  grid-column: 2 / 4;
+  grid-column: 3;
   grid-row: 1 / 3;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 24px 36px;
+  justify-content: center;
+  padding: 56px 36px 24px 36px;
 }
 
 .hero-scroll-label {
