@@ -70,10 +70,21 @@ export function TopNavBar({ activePage, onNavigate, health }) {
     <header className="topbar">
       <div className="topbar-inner">
         <div className="topbar-left">
-          <div className="wordmark">
+          <a
+            href="/"
+            className="wordmark"
+            aria-label="Go to MERIDIAN landing page"
+            onClick={(e) => {
+              e.preventDefault();
+              if (window.location.pathname !== "/") {
+                window.history.pushState({}, "", "/");
+                window.dispatchEvent(new PopStateEvent("popstate"));
+              }
+            }}
+          >
             <RingMark />
             <span className="wordmark-text">MERIDIAN</span>
-          </div>
+          </a>
 
           <nav className="topnav" aria-label="Primary navigation">
             {NAV_ITEMS.map((item) => (

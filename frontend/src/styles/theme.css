@@ -153,6 +153,7 @@ body,
   gap: 10px;
   color: var(--bone);
   flex-shrink: 0;
+  text-decoration: none;
 }
 
 .wordmark-text {
