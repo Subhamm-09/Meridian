@@ -276,10 +276,11 @@ body.landing-body {
   margin: 0;
   font-family: var(--sans);
   font-weight: 500;
-  font-size: clamp(64px, 10.5vw, 180px);
+  font-size: clamp(44px, 6.2vw, 118px);
   line-height: 0.92;
   letter-spacing: -0.05em;
   color: var(--ink);
+  max-width: 100%;
 }
 
 .hero-headline-line {
