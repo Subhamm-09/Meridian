@@ -100,6 +100,26 @@ body.landing-body {
   position: relative;
 }
 
+@keyframes drawX {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes drawY {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+@keyframes maskRise {
+  from { transform: translateY(105%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes fadeInOnly {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 .hero-vline {
   position: absolute;
   top: 0;
@@ -108,10 +128,11 @@ body.landing-body {
   border-left: var(--hair);
   pointer-events: none;
   transform-origin: top center;
+  animation: drawY 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.hero-vline-1 { left: 33%; }
-.hero-vline-2 { left: 47%; }
+.hero-vline-1 { left: 33%; animation-delay: 80ms; }
+.hero-vline-2 { left: 47%; animation-delay: 180ms; }
 
 .hero-hline {
   position: absolute;
@@ -121,10 +142,51 @@ body.landing-body {
   border-top: var(--hair);
   pointer-events: none;
   transform-origin: left center;
+  animation: drawX 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-.hero-hline-1 { top: 35%; }
-.hero-hline-2 { top: 56%; }
+.hero-hline-1 { top: 35%; animation-delay: 120ms; }
+.hero-hline-2 { top: 56%; animation-delay: 220ms; }
+
+.hero-headline-inner {
+  display: block;
+  animation: maskRise 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero-headline-inner-0 { animation-delay: 140ms; }
+.hero-headline-inner-1 { animation-delay: 260ms; }
+
+.ring-wrap {
+  width: 260px;
+  height: 260px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fadeInOnly 800ms ease-out 200ms both;
+}
+
+.hero-label-fade {
+  animation: fadeInOnly 500ms ease-out 520ms both;
+}
+
+@media (max-width: 900px) {
+  .ring-wrap {
+    width: 180px;
+    height: 180px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-vline,
+  .hero-hline,
+  .hero-headline-inner,
+  .ring-wrap,
+  .hero-label-fade {
+    animation: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+}
 
 .hero-top-cell {
   padding: 24px 28px;

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { api } from "../api";
 import { HERO_CONTENT } from "./content";
+import { GenerativeRing } from "./GenerativeRing";
 import "./landing.css";
 
 export function LandingPage({ onNavigateApp }) {
@@ -35,17 +36,17 @@ export function LandingPage({ onNavigateApp }) {
           <div className="hero-hline hero-hline-2" aria-hidden="true" />
 
           {/* Top Row */}
-          <div className="hero-top-cell" style={{ gridColumn: 1, gridRow: 1 }}>
+          <div className="hero-top-cell hero-label-fade" style={{ gridColumn: 1, gridRow: 1 }}>
             <a href="/" className="hero-wordmark">
               {HERO_CONTENT.wordmark}
             </a>
           </div>
-          <div className="hero-top-cell hero-nav-hide-sm" style={{ gridColumn: 2, gridRow: 1 }}>
+          <div className="hero-top-cell hero-nav-hide-sm hero-label-fade" style={{ gridColumn: 2, gridRow: 1 }}>
             <a href="#the-problem" className="hero-nav-link">
               {HERO_CONTENT.navGuardrails}
             </a>
           </div>
-          <div className="hero-top-cell" style={{ gridColumn: 3, gridRow: 1 }}>
+          <div className="hero-top-cell hero-label-fade" style={{ gridColumn: 3, gridRow: 1 }}>
             <a href="#how-it-works" className="hero-nav-link hero-nav-hide-sm">
               {HERO_CONTENT.navHowItWorks}
             </a>
@@ -55,7 +56,7 @@ export function LandingPage({ onNavigateApp }) {
           </div>
 
           {/* Left-middle */}
-          <div className="hero-mid-left">
+          <div className="hero-mid-left hero-label-fade">
             <div className="mono-label">
               {HERO_CONTENT.eyebrowLeft[0]}
               <br />
@@ -63,19 +64,10 @@ export function LandingPage({ onNavigateApp }) {
             </div>
           </div>
 
-          {/* Centre-left / right ring slot (Phase 2) */}
+          {/* Centre-left / right ring slot */}
           <div className="hero-ring-cell">
-            <div
-              style={{
-                width: 260,
-                height: 260,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-              aria-hidden="true"
-            />
-            <a href="#the-problem" className="mono-label hero-scroll-label" style={{ textDecoration: "none" }}>
+            <GenerativeRing />
+            <a href="#the-problem" className="mono-label hero-scroll-label hero-label-fade" style={{ textDecoration: "none" }}>
               {HERO_CONTENT.scrollLabel}
             </a>
           </div>
@@ -83,9 +75,9 @@ export function LandingPage({ onNavigateApp }) {
           {/* Bottom-left: Giant Headline */}
           <div className="hero-bottom-left">
             <h1 className="hero-headline">
-              {HERO_CONTENT.headlineLines.map((line) => (
+              {HERO_CONTENT.headlineLines.map((line, idx) => (
                 <span key={line} className="hero-headline-line">
-                  <span>{line}</span>
+                  <span className={`hero-headline-inner hero-headline-inner-${idx}`}>{line}</span>
                 </span>
               ))}
             </h1>
