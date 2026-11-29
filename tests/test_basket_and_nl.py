@@ -150,3 +150,41 @@ def test_nl_offer_extraction_distinguishes_scope_and_intent():
     )
     assert r2["type"] == "offer"
     assert check_items(r2["items"], store, policy) == []
+
+
+def test_offline_nl_relative_and_semantic_fallbacks():
+    store = load_store()
+    policy = load_policy()
+    engine = EconomicEngine(store, policy)
+    bi = BuyerIntelligence()
+    sku = next(s for s, r in store.items() if r["stock"] >= 2)
+    lines = {sku: 2}
+    econ = engine.analyze_basket(lines)
+
+    pct = bi.extract_nl_offer("Give me 20% off please.", lines, econ, None)
+    assert pct is not None
+    assert pct["implied_basket_total"] == int(round(econ.list_total * 0.80))
+
+    delta_off = bi.extract_nl_offer("Take ₹200 off your price.", lines, econ, None, last_seller_total=5000)
+    assert delta_off is not None
+    assert delta_off["implied_basket_total"] == 4800
+
+    delta_up = bi.extract_nl_offer("I can go ₹150 higher.", lines, econ, None, last_buyer_total=4000)
+    assert delta_up is not None
+    assert delta_up["implied_basket_total"] == 4150
+
+    split = bi.extract_nl_offer("Can we meet in the middle?", lines, econ, None, last_seller_total=5000, last_buyer_total=4000)
+    assert split is not None
+    assert split["implied_basket_total"] == 4500
+    assert split["offer_intent"] == "conditional_accept"
+
+    deal_cue = bi.extract_nl_offer("Okay deal, let's do it.", lines, econ, None, last_seller_total=5000)
+    assert deal_cue is not None
+    assert deal_cue["implied_basket_total"] == 5000
+
+    neg_deal = bi.extract_nl_offer("No, not a deal.", lines, econ, None, last_seller_total=5000)
+    assert neg_deal is None
+
+    exit_cue = bi.extract_nl_offer("Forget it, I'm out.", lines, econ, None)
+    assert exit_cue is not None
+    assert exit_cue["offer_intent"] == "exit_cue"

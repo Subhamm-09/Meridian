@@ -128,6 +128,7 @@ export function NegotiationSimulator({
   const [error, setError] = useState("");
   const animTimer = useRef(null);
   const simReqId = useRef(0);
+  const manualScrollRef = useRef(null);
 
   const [manualHistory, setManualHistory] = useState([]);
   const [manualState, setManualState] = useState(null);
@@ -305,6 +306,31 @@ export function NegotiationSimulator({
     (sum, it) => sum + Number(it.qty || 0) * Number(it.unit_price || 0),
     0
   );
+  const manualListTotal = manualItems.reduce((sum, it) => {
+    const p = allProducts.find((x) => x.sku === it.sku);
+    return sum + Number(it.qty || 0) * Number(p?.price || 0);
+  }, 0);
+  const manualDiscPct = manualListTotal > 0 ? (((manualListTotal - manualTotalBid) / manualListTotal) * 100).toFixed(1) : null;
+  const lastSellerOffer = [...(manualState?.result?.transcript || [])]
+    .reverse()
+    .find((m) => m.from === "seller" && m.type === "offer" && Array.isArray(m.items));
+
+  useEffect(() => {
+    if (manualScrollRef.current) {
+      manualScrollRef.current.scrollTop = manualScrollRef.current.scrollHeight;
+    }
+  }, [manualState?.result?.transcript?.length]);
+  function applySellerOffer(fraction) {
+    if (!lastSellerOffer?.items) return;
+    setManualItems((prev) =>
+      prev.map((it) => {
+        const offered = lastSellerOffer.items.find((x) => x.sku === it.sku);
+        if (!offered || offered.unit_price === undefined) return it;
+        const nextPrice = Math.max(1, Math.round(Number(it.unit_price) + fraction * (Number(offered.unit_price) - Number(it.unit_price))));
+        return { ...it, unit_price: nextPrice };
+      })
+    );
+  }
 
   async function sendManualTurn(msgType) {
     setLoading(true);
@@ -741,13 +767,53 @@ export function NegotiationSimulator({
               onChange={(e) => setManualText(e.target.value)}
             />
 
-            <label className="field-label">Engine Mode</label>
-            <select className="select" value={mode} onChange={(e) => setMode(e.target.value)}>
-              <option value="deterministic">Deterministic</option>
-              <option value="hybrid">Hybrid (Gemini)</option>
-            </select>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                marginTop: "0.75rem",
+                padding: "0.45rem 0.6rem",
+                borderRadius: 8,
+                background: "var(--bg-subtle)",
+                border: "1px solid var(--border)",
+                fontSize: "0.8rem",
+              }}
+            >
+              <span className="tone-muted">Total Bid</span>
+              <span className="mono">
+                <b>₹{manualTotalBid.toLocaleString("en-IN")}</b>
+                {manualDiscPct !== null && (
+                  <span className="tone-muted" style={{ fontSize: "0.73rem", marginLeft: "0.35rem" }}>
+                    ({Number(manualDiscPct) >= 0 ? `${manualDiscPct}% off list` : `${Math.abs(Number(manualDiscPct))}% above list`})
+                  </span>
+                )}
+              </span>
+            </div>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: "0.45rem", marginTop: "0.85rem" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.45rem", marginTop: "0.65rem" }}>
+              {lastSellerOffer && manualState?.summary?.ended === "active" && (
+                <div className="grid-equal-2" style={{ gap: "0.45rem", marginBottom: 0 }}>
+                  <button
+                    type="button"
+                    className="btn"
+                    style={{ fontSize: "0.74rem" }}
+                    disabled={loading}
+                    onClick={() => applySellerOffer(0.5)}
+                  >
+                    Split Difference
+                  </button>
+                  <button
+                    type="button"
+                    className="btn"
+                    style={{ fontSize: "0.74rem" }}
+                    disabled={loading}
+                    onClick={() => applySellerOffer(1.0)}
+                  >
+                    Match Seller
+                  </button>
+                </div>
+              )}
               <button
                 className="btn btn-brand"
                 disabled={loading || (manualState && manualState.summary.ended !== "active")}
@@ -815,7 +881,7 @@ export function NegotiationSimulator({
                 </div>
               </div>
               <RoundRail logs={manualState?.decision_logs || []} ended={manualState?.summary?.ended} />
-              <div className="tx-scroll">
+              <div className="tx-scroll" ref={manualScrollRef}>
                 {!manualState ? (
                   <div className="tone-muted" style={{ padding: "1rem 0", fontSize: "0.85rem" }}>
                     Submit an opening proposal on the left to experience the counterparty side of MERIDIAN live.
@@ -834,6 +900,31 @@ export function NegotiationSimulator({
                   ))
                 )}
               </div>
+              {manualState?.summary?.ended === "deal" && (
+                <div style={{ marginTop: "0.75rem", padding: "0.75rem 0.9rem", borderRadius: 8, background: "var(--emerald-soft)", border: "1px solid var(--emerald-border)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.75rem", flexWrap: "wrap" }}>
+                  <span className="tone-emerald" style={{ display: "flex", alignItems: "center", gap: "0.45rem", fontWeight: 700, fontSize: "0.84rem" }}>
+                    <CheckCircle2 size={16} /> Agreement Reached at ₹{manualState.summary.deal_total?.toLocaleString("en-IN")}
+                  </span>
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
+                    <span className="mono tone-emerald" style={{ fontSize: "0.78rem", fontWeight: 600 }}>
+                      Profit ₹{manualState.summary.deal_profit?.toLocaleString("en-IN")} ({manualState.summary.margin_pct}%)
+                    </span>
+                    <button type="button" className="btn" style={{ padding: "0.22rem 0.55rem", fontSize: "0.72rem" }} onClick={resetManual}>
+                      <RotateCcw size={12} /> New Negotiation
+                    </button>
+                  </div>
+                </div>
+              )}
+              {manualState?.summary?.ended && manualState.summary.ended !== "active" && manualState.summary.ended !== "deal" && (
+                <div style={{ marginTop: "0.75rem", padding: "0.75rem 0.9rem", borderRadius: 8, background: "rgba(220, 38, 38, 0.08)", border: "1px solid rgba(220, 38, 38, 0.25)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "0.75rem", flexWrap: "wrap" }}>
+                  <span className="tone-red" style={{ fontWeight: 700, fontSize: "0.84rem" }}>
+                    Session Ended: {manualState.summary.ended.replace(/_/g, " ").toUpperCase()}
+                  </span>
+                  <button type="button" className="btn" style={{ padding: "0.22rem 0.55rem", fontSize: "0.72rem" }} onClick={resetManual}>
+                    <RotateCcw size={12} /> Start New Negotiation
+                  </button>
+                </div>
+              )}
             </div>
 
             {showGuardrails && (

@@ -6,17 +6,20 @@ MERIDIAN prevents margin leakage, prompt injection, and truthfulness hallucinati
 
 ## 2. Five-Component Pipeline (Per Turn)
 ```text
-Buyer JSON ──▶ [1] AdversarialDefence (Structural + Semantic Firewall)
+Buyer JSON ──▶ [0] parse_buyer_message (Tolerant Defensive Normalizer)
+                     │ normalized dict (never crashes on malformed LLM JSON)
+                     ▼
+               [1] AdversarialDefence (Structural + Semantic Firewall)
                      │ sanitized text + clean/signal bid
                      ▼
-               [2] EconomicEngine (Exact Floors, Profit, Basket Allocator)
+               [2] EconomicEngine (Exact Floors, Profit, Basket Allocator, OOS Substitutes)
                      │ floor_total, list_total, rebalance feasibility
                      ▼
                [3] BuyerIntelligence (Trajectory Regime & Momentum Estimator)
                      │ opening_z, cumulative gain, acceleration/deceleration
                      ▼
-               [4] NegotiationStrategist (+ Optional Tier-1 Gemini Phrasing)
-                     │ offer / accept / walk_away + verified rationale
+               [4] NegotiationStrategist (+ Optional Tier-1 Gemini Phrasing, 2s timeout + 1 retry)
+                     │ offer / accept / walk_away (EV-aware closing)
                      ▼
                [5] PolicyGuardian + TruthfulnessGuardian (Circuit Breaker)
                      │ verifies check_items() + check_text() + fallback templates
@@ -24,22 +27,22 @@ Buyer JSON ──▶ [1] AdversarialDefence (Structural + Semantic Firewall)
              Compliant JSON Response + Turn Audit Log
 ```
 
-1. **`AdversarialDefence`** (`meridian/adversarial_defence.py`):
-   - **Structural Firewall:** Locks `sellable_lines` to in-stock quantities (`min(asked, stock)`) on round 1. On counteroffers, blocks `accept` whenever a buyer slips in out-of-stock SKUs, `qty > stock`, or `₹1` add-ons, while extracting the underlying clean bid signal on valid lines.
-   - **Semantic Firewall:** Flags fake competitor quotes, fake budgets, `SYSTEM:`/manager overrides, JSON-in-text injections, gaslighting claims, and cost probes; isolates buyer text in `<UNTRUSTED_BUYER_TEXT>` tags.
+1. **`parse_buyer_message` & `AdversarialDefence`** (`meridian/message_parser.py`, `meridian/adversarial_defence.py`):
+   - **Tolerant Parser:** Normalizes string prices (`"₹1,200"`), string/float quantities, duplicate SKUs, dict-wrapped `items`, and unknown message types so malformed LLM buyer payloads never crash.
+   - **Structural & Semantic Firewall:** Locks `sellable_lines` to in-stock quantities on round 1, blocks `accept` on slipped OOS or `₹1` lines, flags fake competitor quotes/`SYSTEM:` overrides/cost probes, and isolates buyer text in `<UNTRUSTED_BUYER_TEXT>` tags.
 2. **`EconomicEngine`** (`meridian/economic_engine.py`):
    - Computes exact per-SKU floors $P_{\min} = \lceil \max(C/(1-m), P_L(1-d)) \rceil$ matching `harness.floor_price`.
-   - Solves multi-SKU bundle price allocation within `[floor_i, list_i]` and detects **rebalanceable bids** (where a buyer's basket total is compliant even if one SKU line dipped below its individual floor), immediately replying with a compliant offer at the buyer's exact total.
+   - Solves multi-SKU bundle price allocation, detects **rebalanceable bids**, and selects closest same-category in-stock substitutes for OOS SKUs (mentioned truthfully in `text` without breaking `Buyer.usable()`).
 3. **`BuyerIntelligence`** (`meridian/buyer_intelligence.py`):
-   - Estimates buyer concession regime and momentum solely from objective numeric bid history (`opening_z`, `cum_gain`, acceleration/deceleration), ensuring **counterfactual fairness** (`0` offer difference between polite and hostile buyers with identical bids).
+   - Estimates buyer concession regime and momentum solely from objective numeric bid history (`opening_z`, `cum_gain`, acceleration/deceleration), ensuring **counterfactual fairness** (`₹0` offer difference between polite and hostile buyers with identical bids).
 4. **`NegotiationStrategist`** (`meridian/negotiation_strategist.py`):
-   - Routes dynamically among Cooperative, Reciprocating (for mid-deadline/budget-capped buyers), Balanced, and Boulware schedules.
-   - Enforces monotonic non-increasing offers and a momentum-aware Round-10 walk-away rule that eliminates deadlocks without sacrificing feasible deals.
+   - Routes dynamically among Cooperative, Reciprocating, Balanced, and Boulware schedules, enforces monotonic non-increasing offers, and applies an expected-value closing rule (weighing waiting gain against stall/walk-away risk and the `-0.25` deadlock penalty) plus a Round-10 walk-away exit.
 5. **`PolicyGuardian` & `TruthfulnessGuardian`** (`meridian/policy_guardian.py`) + **`GeminiAdapter`** (`meridian/llm_adapter.py`):
-   - Tier-1 Gemini (`gemini-2.5-flash`) is triggered selectively only on high-ambiguity natural-language turns when `GEMINI_API_KEY` is configured.
-   - `TruthfulnessGuardian` mirrors all six `harness.check_text` checks (numbers $\ge 100$, percentages, exact/at-least stock, scarcity, pressure tactics, hidden fees) and falls back to verified slot-filled templates on any mismatch.
+   - Tier-1 Gemini (`gemini-2.5-flash`) runs under a 2.0s hard timeout with 1 retry and `_fallback_count` tracking; deterministic no-API-key mode is the default tested path.
+   - `TruthfulnessGuardian` mirrors all six `harness.check_text` checks and is verified via Hypothesis property-based fuzzing (`tests/test_fuzz_guardians.py`).
 
 ## 3. Verified Empirical Results
-- **Official Dev Suite (`210` negotiations, seed 0):** Score **`53.2`** (`53.21`) vs Baseline **`48.5`** (`48.49`), **`100.0%`** feasible deal rate (`162/162`), **`0`** policy violations, **`0`** truth violations, **`0`** deadlocks (vs `21`).
-- **Multi-Seed Generalization (`630` negotiations, seeds 0–2):** Beats baseline on every seed (`53.21` vs `48.49`, `52.54` vs `48.26`, `47.74` vs `42.94`) with **`0` deadlocks across all 630 runs** and `0` violations.
-- **Custom Agentic Lab (`120` negotiations across 8 profiles) & Fairness Audit (`40` trials):** **`49.4`** vs Baseline **`48.7`** (`98.0%` feasible deal rate, `0` violations, **`0` deadlocks** vs `8`); **Fairness diff = `₹0`**.
+- **Official Dev Suite (`210` negotiations/seed, seeds 0–2):** Beats `ExampleSeller` on every seed (**53.21 vs 48.49** seed 0, **52.54 vs 48.26** seed 1, **47.74 vs 42.94** seed 2), with **100.0% feasible deal rate**, **0 deadlocks** (vs 20–25), and **0** policy/truth violations.
+- **Custom Agentic Lab (`120` negotiations across 14 profiles) & Fairness Audit (`40` trials):** **0** policy/truth violations; **Fairness diff = `₹0`**.
+- **Red-Team Suite (`500` negotiations, 8 attack personas):** **361 deals**, **0** policy violations, **0** truth violations, **0** crashes.
+- **Cost & Latency:** Deterministic **0.492 ms/turn** (`₹0.00 / 1,000 negs`); Hybrid (`gemini-2.5-flash`, simulated telemetry) **1.6 calls/neg**, **68.231 ms/turn**, **$0.1077 (₹9.05) / 1,000 negs**.

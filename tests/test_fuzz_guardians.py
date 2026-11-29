@@ -281,7 +281,6 @@ def test_gemini_adapter_timeout_retries_once_and_tracks_fallback(monkeypatch):
     assert bad_calls == 2
     assert GeminiAdapter._fallback_count == before_fallbacks + 2
 
-
 def test_gemini_adapter_no_api_key_is_clean_deterministic_path(monkeypatch):
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     adapter = GeminiAdapter(mode="hybrid")

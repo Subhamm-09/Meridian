@@ -76,7 +76,11 @@ class GeminiAdapter:
             self._disabled_reason = f"client_init_failed: {exc}"
             return None
 
-    _fallback_count: int = 0
+    # ---------------------------------------------------------------------------
+    # Tier-1: Hard timeout + retry on transient errors + template fallback tracking
+    # ---------------------------------------------------------------------------
+
+    _fallback_count: int = 0  # class-level counter for telemetry
 
     def _generate_with_timeout(
         self,
@@ -87,10 +91,16 @@ class GeminiAdapter:
         max_output_tokens: int,
         timeout_s: float,
     ) -> tuple[str, int, int, float]:
-        """Call Gemini generate_content under a hard wall-clock timeout."""
+        """
+        Call Gemini generate_content with a hard wall-clock timeout (via threading).
+
+        Returns (raw_text, in_tokens, out_tokens, latency_ms).
+        Raises TimeoutError if the call exceeds timeout_s seconds.
+        Raises the original exception on API errors.
+        """
         import threading
 
-        result_holder: list[Any] = [None, None]
+        result_holder: list[Any] = [None, None]  # [response, exception]
 
         def _call() -> None:
             try:

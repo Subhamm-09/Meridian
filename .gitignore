@@ -4,7 +4,11 @@ __pycache__/
 .pytest_cache/
 .env
 *.jsonl
-outputs/
+outputs/*
+!outputs/dev_transcripts.jsonl
+!outputs/benchmark_results.json
+!outputs/red_team_report.json
+!outputs/cost_latency_report.json
 .venv/
 venv/
 *.egg-info/
