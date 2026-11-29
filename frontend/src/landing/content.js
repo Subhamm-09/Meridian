@@ -12,7 +12,7 @@ export const HERO_CONTENT = {
   ctaLabel: "OPEN COMMAND CENTRE ↗",
   eyebrowLeft: ["AUTONOMOUS SELLING", "BOUND BY POLICY"],
   scrollLabel: "SCROLL DOWN",
-  headlineLines: ["Holds the", "line."],
+  headlineLines: ["MERIDIAN"],
   lead: {
     part1:
       "MERIDIAN is a store's selling agent for the age of buyer bots. It negotiates price and bundles, closes profitable deals, and stays inside margin, discount and stock policy",
