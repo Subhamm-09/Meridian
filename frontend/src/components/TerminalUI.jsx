@@ -45,17 +45,7 @@ export function TopNavBar({ activePage, onNavigate, health }) {
         </div>
 
         <div className="topbar-right">
-          <div className="guardrail-strip" aria-label="Mandate guardrails">
-            <span className="guard-item">
-              <span className="dot dot-ok" aria-hidden="true" />
-              <span>Policy Guardian {health?.policy_guardian || "LOCKED"}</span>
-            </span>
-            <span className="guard-sep" aria-hidden="true" />
-            <span className="guard-item">
-              <span className="dot dot-ok" aria-hidden="true" />
-              <span>Truthfulness Gate {health?.truthfulness_gate || "ACTIVE"}</span>
-            </span>
-            <span className="guard-sep" aria-hidden="true" />
+          <div className="guardrail-strip" aria-label="Gemini status">
             <span className="guard-item">
               <span
                 className={`dot ${health?.gemini_available ? "dot-ok dot-pulse" : "dot-warn"}`}
