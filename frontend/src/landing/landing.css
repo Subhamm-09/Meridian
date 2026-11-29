@@ -251,6 +251,13 @@ body.landing-body {
   align-items: flex-end;
 }
 
+.hero-mid-label {
+  font-size: 14px;
+  line-height: 1.6;
+  letter-spacing: 0.12em;
+  color: var(--ink);
+}
+
 .hero-ring-cell {
   grid-column: 3;
   grid-row: 1 / 3;

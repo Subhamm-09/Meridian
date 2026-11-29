@@ -43,7 +43,7 @@ export function LandingPage({ onNavigateApp }) {
           </div>
 
           <div className="hero-mid-left hero-label-fade">
-            <div className="mono-label">
+            <div className="mono-label hero-mid-label">
               {HERO_CONTENT.eyebrowLeft[0]}
               <br />
               {HERO_CONTENT.eyebrowLeft[1]}
