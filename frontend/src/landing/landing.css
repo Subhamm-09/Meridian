@@ -194,6 +194,8 @@ body.landing-body {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
+  position: relative;
+  z-index: 10;
 }
 
 .hero-wordmark {
@@ -265,6 +267,8 @@ body.landing-body {
   align-items: center;
   justify-content: center;
   padding: 56px 36px 24px 36px;
+  pointer-events: none;
+  z-index: 1;
 }
 
 .hero-scroll-label {
